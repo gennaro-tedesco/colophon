@@ -11,7 +11,7 @@
   <a href="#Usage">Features</a>
 </h3>
 
-Colophone is your ebook library made awesome: browse your tags nice and clean, show series stats, click and read your favourite books all in one place.
+Colophon is your ebook library made awesome: browse your tags nice and clean, show series stats, click and read your favourite books all in one place.
 
 ## Installation
 
