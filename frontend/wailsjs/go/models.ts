@@ -389,6 +389,8 @@ export namespace tls {
 	    OCSPResponse: number[];
 	    TLSUnique: number[];
 	    ECHAccepted: boolean;
+	    HelloRetryRequest: boolean;
+	    LocalCertificate: number[][];
 	
 	    static createFrom(source: any = {}) {
 	        return new ConnectionState(source);
@@ -410,6 +412,8 @@ export namespace tls {
 	        this.OCSPResponse = source["OCSPResponse"];
 	        this.TLSUnique = source["TLSUnique"];
 	        this.ECHAccepted = source["ECHAccepted"];
+	        this.HelloRetryRequest = source["HelloRetryRequest"];
+	        this.LocalCertificate = source["LocalCertificate"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -454,12 +458,12 @@ export namespace url {
 	    User?: any;
 	    Host: string;
 	    Path: string;
-	    RawPath: string;
-	    OmitHost: boolean;
-	    ForceQuery: boolean;
-	    RawQuery: string;
 	    Fragment: string;
+	    RawQuery: string;
+	    RawPath: string;
 	    RawFragment: string;
+	    ForceQuery: boolean;
+	    OmitHost: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new URL(source);
@@ -472,12 +476,12 @@ export namespace url {
 	        this.User = this.convertValues(source["User"], null);
 	        this.Host = source["Host"];
 	        this.Path = source["Path"];
-	        this.RawPath = source["RawPath"];
-	        this.OmitHost = source["OmitHost"];
-	        this.ForceQuery = source["ForceQuery"];
-	        this.RawQuery = source["RawQuery"];
 	        this.Fragment = source["Fragment"];
+	        this.RawQuery = source["RawQuery"];
+	        this.RawPath = source["RawPath"];
 	        this.RawFragment = source["RawFragment"];
+	        this.ForceQuery = source["ForceQuery"];
+	        this.OmitHost = source["OmitHost"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -555,6 +559,7 @@ export namespace x509 {
 	    RawSubjectPublicKeyInfo: number[];
 	    RawSubject: number[];
 	    RawIssuer: number[];
+	    RawSignatureAlgorithm: number[];
 	    Signature: number[];
 	    SignatureAlgorithm: number;
 	    PublicKeyAlgorithm: number;
@@ -617,6 +622,7 @@ export namespace x509 {
 	        this.RawSubjectPublicKeyInfo = source["RawSubjectPublicKeyInfo"];
 	        this.RawSubject = source["RawSubject"];
 	        this.RawIssuer = source["RawIssuer"];
+	        this.RawSignatureAlgorithm = source["RawSignatureAlgorithm"];
 	        this.Signature = source["Signature"];
 	        this.SignatureAlgorithm = source["SignatureAlgorithm"];
 	        this.PublicKeyAlgorithm = source["PublicKeyAlgorithm"];
