@@ -1064,7 +1064,14 @@
     syncAdd.disabled = true;
     syncReplace.disabled = true;
     syncDiff.classList.add("sync-empty");
-    syncDiff.textContent = t("sync.checking");
+    const loading = document.createElement("div");
+    loading.className = "scan-loading";
+    const spinner = document.createElement("div");
+    spinner.className = "scan-loading-spinner";
+    const message = document.createElement("div");
+    message.textContent = t("sync.checking");
+    loading.append(spinner, message);
+    syncDiff.replaceChildren(loading);
     syncScanController = new AbortController();
     syncFetch("replace", false, syncScanController.signal)
       .then(function (result) {
