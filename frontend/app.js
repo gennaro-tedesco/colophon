@@ -33,10 +33,9 @@
   const appTabSync = document.getElementById("app-tab-sync");
   const syncNav = document.getElementById("sync-nav");
   const syncDiff = document.getElementById("sync-diff");
-  const syncRemoteWrap = document.getElementById("sync-remote-wrap");
+  const syncRemoteRow = document.getElementById("sync-remote-row");
   const syncRemoteChoose = document.getElementById("sync-remote-choose");
-  const syncPickerPath = document.getElementById("sync-picker-path");
-  const syncPickerDirs = document.getElementById("sync-picker-dirs");
+  const syncRemoteMenu = document.getElementById("sync-remote-menu");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -1001,6 +1000,9 @@
     if (!searchScopeWrap.contains(event.target)) {
       closeSearchScopeMenu();
     }
+    if (!syncRemoteRow.contains(event.target)) {
+      closeSyncRemoteMenu();
+    }
   });
 
   function getLastRead() {
@@ -1119,15 +1121,6 @@
     });
   }
 
-  let syncPickerLoaded = false;
-
-  function syncDisplayPath(path) {
-    const idx = path.indexOf(":");
-    if (idx < 0) return "/";
-    const rest = path.slice(idx + 1);
-    return rest === "" ? path.slice(0, idx) : rest;
-  }
-
   function syncFolderLabel(path) {
     const idx = path.indexOf(":");
     if (idx < 0) return path.replace(/:$/, "");
@@ -1136,42 +1129,45 @@
     return rest.slice(rest.lastIndexOf("/") + 1);
   }
 
-  function renderSyncDirs(listing) {
-    syncPickerDirs.replaceChildren();
-    if (listing.path !== "") {
-      syncPickerDirs.appendChild(
-        syncFolderRow("..", function () {
-          loadSyncDirs(listing.parent);
-        }),
-      );
-    }
+  function syncRemoteRoot() {
+    const configured = currentCfg.syncRemote || DEFAULT_SYNC_REMOTE;
+    const idx = configured.indexOf(":");
+    return idx < 0 ? configured : configured.slice(0, idx + 1);
+  }
+
+  function closeSyncRemoteMenu() {
+    syncRemoteRow.classList.remove("open");
+    syncRemoteChoose.setAttribute("aria-expanded", "false");
+  }
+
+  function renderSyncFolders(listing) {
+    syncRemoteMenu.replaceChildren();
     listing.dirs.forEach(function (dir) {
-      syncPickerDirs.appendChild(
-        syncFolderRow(syncFolderLabel(dir), function () {
-          if (listing.path !== "") saveSyncRemote(dir);
-          loadSyncDirs(dir);
-        }),
-      );
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = "app-font-family-choice";
+      choice.setAttribute("role", "option");
+      choice.textContent = syncFolderLabel(dir);
+      const active = dir === (currentCfg.syncRemote || DEFAULT_SYNC_REMOTE);
+      choice.classList.toggle("is-active", active);
+      choice.setAttribute("aria-selected", active ? "true" : "false");
+      choice.addEventListener("click", function (event) {
+        event.stopPropagation();
+        saveSyncRemote(dir);
+        closeSyncRemoteMenu();
+      });
+      syncRemoteMenu.appendChild(choice);
     });
   }
 
-  function syncFolderRow(label, onclick) {
-    const row = document.createElement("div");
-    row.className = "app-menu-row";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "app-lang-btn";
-    button.textContent = label;
-    button.addEventListener("click", onclick);
-    row.appendChild(button);
-    return row;
-  }
-
-  function loadSyncDirs(path) {
-    syncPickerLoaded = true;
-    syncPickerPath.textContent = syncDisplayPath(path);
-    syncPickerDirs.textContent = t("sync.checking");
-    fetch(Settings.routes.syncDirs + "?path=" + encodeURIComponent(path))
+  function openSyncRemoteMenu() {
+    syncRemoteRow.classList.add("open");
+    syncRemoteChoose.setAttribute("aria-expanded", "true");
+    fetch(
+      Settings.routes.syncDirs +
+        "?path=" +
+        encodeURIComponent(syncRemoteRoot()),
+    )
       .then(function (response) {
         if (!response.ok)
           return response.text().then(function (message) {
@@ -1179,19 +1175,19 @@
           });
         return response.json();
       })
-      .then(renderSyncDirs)
+      .then(renderSyncFolders)
       .catch(function (error) {
-        syncPickerDirs.textContent = error.message.trim();
+        syncRemoteMenu.textContent = error.message.trim();
       });
   }
 
-  function openSyncPicker() {
-    loadSyncDirs(currentCfg.syncRemote || DEFAULT_SYNC_REMOTE);
-  }
-
-  syncRemoteChoose.addEventListener("click", openSyncPicker);
-  syncRemoteWrap.addEventListener("mouseenter", function () {
-    if (!syncPickerLoaded) openSyncPicker();
+  syncRemoteChoose.addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (syncRemoteRow.classList.contains("open")) {
+      closeSyncRemoteMenu();
+      return;
+    }
+    openSyncRemoteMenu();
   });
 
   search.addEventListener("input", () => {
@@ -1341,7 +1337,7 @@
       syncScanController = null;
       syncDiff.replaceChildren();
       syncDiff.textContent = "";
-      syncPickerLoaded = false;
+      closeSyncRemoteMenu();
     }
     if (view === "sync") {
       closeDrilldownModal();
