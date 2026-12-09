@@ -38,6 +38,13 @@
           refreshing: "Refreshing library\u2026",
           refreshingCount: "Refreshing library\u2026 {{count}}",
         },
+        sync: {
+          add: "Add",
+          replace: "Replace",
+          pull: "Pull",
+          checking: "Checking libraries\u2026",
+          noDifferences: "No differences.",
+        },
         nav: {
           allBooks: "All books",
         },
@@ -84,6 +91,7 @@
           openSearch: "Open chapter search",
           libraryTab: "Library",
           readerTab: "Reader",
+          syncTab: "Sync",
           openPreferences: "Open preferences",
           uiFontSize: "UI font size",
           toggleSidebar: "Toggle sidebar",
@@ -141,6 +149,13 @@
           refreshing: "Bibliothek wird aktualisiert\u2026",
           refreshingCount: "Bibliothek wird aktualisiert\u2026 {{count}}",
         },
+        sync: {
+          add: "Hinzuf\u00fcgen",
+          replace: "Ersetzen",
+          pull: "Herunterladen",
+          checking: "Bibliotheken werden verglichen\u2026",
+          noDifferences: "Keine Unterschiede.",
+        },
         nav: {
           allBooks: "Alle B\u00fccher",
         },
@@ -187,6 +202,7 @@
           openSearch: "Kapitelsuche \u00f6ffnen",
           libraryTab: "Bibliothek",
           readerTab: "Leser",
+          syncTab: "Sync",
           openPreferences: "Einstellungen \u00f6ffnen",
           uiFontSize: "UI-Schriftgr\u00f6\u00dfe",
           toggleSidebar: "Seitenleiste ein-/ausblenden",
@@ -244,6 +260,13 @@
           refreshing: "Aggiornamento libreria in corso\u2026",
           refreshingCount: "Aggiornamento libreria in corso\u2026 {{count}}",
         },
+        sync: {
+          add: "Aggiungi",
+          replace: "Sostituisci",
+          pull: "Scarica",
+          checking: "Confronto delle librerie\u2026",
+          noDifferences: "Nessuna differenza.",
+        },
         nav: {
           allBooks: "Tutti i libri",
         },
@@ -290,6 +313,7 @@
           openSearch: "Apri ricerca nel capitolo",
           libraryTab: "Libreria",
           readerTab: "Lettore",
+          syncTab: "Sync",
           openPreferences: "Apri preferenze",
           uiFontSize: "Dimensione carattere UI",
           toggleSidebar: "Mostra/nascondi barra laterale",
@@ -348,6 +372,13 @@
           refreshingCount:
             "\u6b63\u5728\u5237\u65b0\u4e66\u5e93\u2026 {{count}}",
         },
+        sync: {
+          add: "\u6dfb\u52a0",
+          replace: "\u66ff\u6362",
+          pull: "\u4e0b\u8f7d",
+          checking: "\u6b63\u5728\u6bd4\u8f83\u4e66\u5e93\u2026",
+          noDifferences: "\u65e0\u5dee\u5f02\u3002",
+        },
         nav: {
           allBooks: "\u5168\u90e8\u4e66\u7c4d",
         },
@@ -394,6 +425,7 @@
           openSearch: "\u6253\u5f00\u7ae0\u8282\u641c\u7d22",
           libraryTab: "\u4e66\u5e93",
           readerTab: "\u9605\u8bfb\u5668",
+          syncTab: "\u540c\u6b65",
           openPreferences: "\u6253\u5f00\u504f\u597d\u8bbe\u7f6e",
           uiFontSize: "\u754c\u9762\u5b57\u53f7",
           toggleSidebar: "\u5207\u6362\u4fa7\u8fb9\u680f",

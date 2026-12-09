@@ -62,7 +62,7 @@
   position: absolute;
   top: 0;
   left: 50%;
-  width: 320px;
+  width: 480px;
   height: var(--app-tabs-height);
   transform: translateX(-50%);
   overflow: visible;
@@ -84,7 +84,7 @@
 #app-tab-library.is-active ~ .app-tabs-fade-left {
   display: block;
   left: 0;
-  width: calc(50% - 159px);
+  width: calc(50% - 239px);
   background: linear-gradient(
     to right,
     var(--mantle) var(--sidebar-w),
@@ -92,10 +92,11 @@
   );
 }
 
-#app-tab-reader.is-active ~ .app-tabs-fade-right {
+#app-tab-reader.is-active ~ .app-tabs-fade-right,
+#app-tab-sync.is-active ~ .app-tabs-fade-right {
   display: block;
   right: 0;
-  width: calc(50% - 159px);
+  width: calc(50% - 239px);
   background: linear-gradient(
     to left,
     var(--mantle) var(--sidebar-w),
@@ -104,10 +105,11 @@
 }
 
 #app-tab-reader.is-active ~ #app-tabs-contour .app-tabs-contour-library,
-#app-tab-library.is-active
-  ~ #app-tab-reader
-  ~ #app-tabs-contour
-  .app-tabs-contour-reader {
+#app-tab-sync.is-active ~ #app-tabs-contour .app-tabs-contour-library,
+#app-tab-library.is-active ~ #app-tabs-contour .app-tabs-contour-reader,
+#app-tab-sync.is-active ~ #app-tabs-contour .app-tabs-contour-reader,
+#app-tab-library.is-active ~ #app-tabs-contour .app-tabs-contour-sync,
+#app-tab-reader.is-active ~ #app-tabs-contour .app-tabs-contour-sync {
   display: none;
 }
 
@@ -178,8 +180,41 @@ body {
 }
 
 body.sidebar-collapsed .sidebar-header,
-body.sidebar-collapsed #nav {
+body.sidebar-collapsed #nav,
+body.sidebar-collapsed #sync-nav {
   display: none;
+}
+
+body.sync-view #toolbar {
+  display: none;
+}
+
+#sync-diff {
+  flex: 1;
+  overflow: auto;
+  padding: var(--library-list-padding);
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface1) transparent;
+}
+
+#sync-diff .book-row {
+  cursor: default;
+}
+
+.sync-local .book-row-title {
+  color: var(--green);
+}
+
+.sync-local .book-row-title::before {
+  content: "+ ";
+}
+
+.sync-remote .book-row-title {
+  color: var(--red);
+}
+
+.sync-remote .book-row-title::before {
+  content: "- ";
 }
 
 body.sidebar-collapsed #sidebar {
@@ -202,13 +237,32 @@ body.sidebar-collapsed #sidebar {
   cursor: pointer;
 }
 
-#nav {
+#nav,
+#sync-nav {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--library-nav-padding);
   scrollbar-width: thin;
   scrollbar-color: var(--surface1) transparent;
+}
+
+#sync-nav .group-header {
+  width: 100%;
+  margin-bottom: var(--library-group-section-margin-bottom);
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+#sync-nav .group-header:disabled {
+  cursor: default;
+}
+
+#sync-nav .group-header:disabled:hover {
+  color: var(--overlay1);
 }
 
 .group-section {

@@ -34,6 +34,7 @@ type Group struct {
 var Routes = map[string]string{
 	"config":    "/api/config",
 	"library":   "/api/library",
+	"syncDiff":  "/api/sync-diff",
 	"fonts":     "/api/fonts",
 	"read":      "/read/",
 	"search":    "/reader-search/",

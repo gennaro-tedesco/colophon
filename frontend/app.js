@@ -12,6 +12,7 @@
   let currentDrilldown = null;
   let drilldownBaseFilters = null;
   let readerOverlayLoading = false;
+  let syncScanController = null;
 
   const navRefs = groupValues(() => new Map());
   const sectionRefs = new Map();
@@ -29,6 +30,9 @@
   const scanStatus = document.getElementById("scan-status");
   const appTabLibrary = document.getElementById("app-tab-library");
   const appTabReader = document.getElementById("app-tab-reader");
+  const appTabSync = document.getElementById("app-tab-sync");
+  const syncNav = document.getElementById("sync-nav");
+  const syncDiff = document.getElementById("sync-diff");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -1007,8 +1011,15 @@
   function syncAppTabs() {
     const readerOpen = readerOverlay.classList.contains("visible");
     appTabReader.disabled = !readerTabEnabled;
-    appTabLibrary.classList.toggle("is-active", !readerOpen);
+    appTabLibrary.classList.toggle(
+      "is-active",
+      !readerOpen && currentView !== "sync",
+    );
     appTabReader.classList.toggle("is-active", readerOpen);
+    appTabSync.classList.toggle(
+      "is-active",
+      !readerOpen && currentView === "sync",
+    );
   }
 
   syncAppTabs();
@@ -1024,6 +1035,74 @@
     openReaderURL(
       Settings.routes.read + data.path + "?chapter=" + (data.chapter || 0),
     );
+  });
+  function loadSyncDiff() {
+    syncDiff.textContent = t("sync.checking");
+    syncScanController = new AbortController();
+    fetch(Settings.routes.syncDiff, { signal: syncScanController.signal })
+      .then(function (response) {
+        if (!response.ok)
+          return response.text().then(function (message) {
+            throw new Error(message);
+          });
+        return response.json();
+      })
+      .then(function (diff) {
+        syncDiff.replaceChildren();
+        const names = diff.localOnly
+          .map(function (name) {
+            return { name: name, local: true };
+          })
+          .concat(
+            diff.remoteOnly.map(function (name) {
+              return { name: name, local: false };
+            }),
+          )
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+          });
+        if (!names.length) {
+          syncDiff.textContent = t("sync.noDifferences");
+          return;
+        }
+        const localBooks = new Map(
+          allBooks.map(function (book) {
+            return [book.path.split("/").pop(), book];
+          }),
+        );
+        names.forEach(function (item) {
+          const label = item.name.replace(/\.epub$/i, "");
+          const separator = label.lastIndexOf(" - ");
+          const indexed = item.local ? localBooks.get(item.name) : null;
+          const row = bookRow(
+            {
+              title: indexed
+                ? indexed.title
+                : separator < 0
+                  ? label
+                  : label.slice(0, separator),
+              authors: indexed
+                ? indexed.authors
+                : separator < 0
+                  ? []
+                  : [label.slice(separator + 3)],
+              path: item.name,
+            },
+            { disableOpen: true },
+          );
+          row.classList.add(item.local ? "sync-local" : "sync-remote");
+          syncDiff.appendChild(row);
+        });
+      })
+      .catch(function (error) {
+        if (error.name === "AbortError") return;
+        syncDiff.textContent = error.message.trim();
+      });
+  }
+
+  appTabSync.addEventListener("click", function () {
+    if (readerOverlay.classList.contains("visible")) window.closeReader();
+    setView("sync");
   });
 
   search.addEventListener("input", () => {
@@ -1164,6 +1243,25 @@
     if (currentView === view) return;
     currentView = view;
     updateViewButtons();
+    document.body.classList.toggle("sync-view", view === "sync");
+    nav.classList.toggle("hidden", view === "sync");
+    syncNav.classList.toggle("hidden", view !== "sync");
+    syncDiff.classList.toggle("hidden", view !== "sync");
+    if (view !== "sync") {
+      if (syncScanController) syncScanController.abort();
+      syncScanController = null;
+      syncDiff.replaceChildren();
+      syncDiff.textContent = "";
+    }
+    if (view === "sync") {
+      closeDrilldownModal();
+      destroyCharts(statsCharts);
+      stats.innerHTML = "";
+      stats.classList.add("hidden");
+      list.classList.add("hidden");
+      loadSyncDiff();
+      return;
+    }
     if (view === "stats") {
       list.classList.add("hidden");
       stats.classList.remove("hidden");
