@@ -35,11 +35,7 @@
   const syncDiff = document.getElementById("sync-diff");
   const syncRemoteWrap = document.getElementById("sync-remote-wrap");
   const syncRemoteChoose = document.getElementById("sync-remote-choose");
-  const syncRemoteCurrent = document.getElementById("sync-remote-current");
-  const syncRemoteCurrentRow = document.getElementById(
-    "sync-remote-current-row",
-  );
-  const syncRemoteFolders = document.getElementById("sync-remote-folders");
+  const syncRemoteSubmenu = document.getElementById("sync-remote-submenu");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -986,7 +982,7 @@
   window.go.main.App.GetConfig().then(function (cfg) {
     configReady = true;
     currentCfg = cfg;
-    updateSyncRemoteCurrent();
+    renderSyncCurrent();
     applyUIConfig(cfg);
     initAppMenu(cfg);
     startupScanPending = Boolean(cfg.libraryDir && allBooks.length === 0);
@@ -1120,9 +1116,9 @@
   function saveSyncRemote(value) {
     value = value.trim() || DEFAULT_SYNC_REMOTE;
     const cfg = Object.assign({}, currentCfg, { syncRemote: value });
+    currentCfg = cfg;
     window.go.main.App.SaveConfig(cfg).then(function () {
-      currentCfg = cfg;
-      updateSyncRemoteCurrent();
+      renderSyncCurrent();
       if (currentView === "sync") loadSyncDiff();
     });
   }
@@ -1143,27 +1139,26 @@
 
   let syncDirsController = null;
 
-  function closeSyncRemoteMenu() {
-    if (syncDirsController) syncDirsController.abort();
-    syncDirsController = null;
-    syncRemoteFolders.replaceChildren();
-    syncRemoteCurrentRow.classList.remove("hidden");
-    syncRemoteChoose.setAttribute("aria-expanded", "false");
+  function syncMenuRow(node) {
+    const row = document.createElement("div");
+    row.className = "app-menu-row";
+    row.appendChild(node);
+    return row;
   }
 
-  function updateSyncRemoteCurrent() {
-    syncRemoteCurrent.textContent = syncFolderLabel(
+  function renderSyncCurrent() {
+    const path = document.createElement("span");
+    path.className = "app-dir-path";
+    path.textContent = syncFolderLabel(
       currentCfg.syncRemote || DEFAULT_SYNC_REMOTE,
     );
+    syncRemoteSubmenu.replaceChildren(syncMenuRow(path));
   }
 
   function renderSyncFolders(listing) {
     if (syncRemoteChoose.getAttribute("aria-expanded") !== "true") return;
-    syncRemoteFolders.replaceChildren();
     const selected = currentCfg.syncRemote || DEFAULT_SYNC_REMOTE;
-    listing.dirs.forEach(function (dir) {
-      const row = document.createElement("div");
-      row.className = "app-menu-row";
+    const rows = listing.dirs.map(function (dir) {
       const choice = document.createElement("button");
       choice.type = "button";
       choice.className = "app-lang-btn";
@@ -1173,14 +1168,21 @@
         saveSyncRemote(dir);
         closeSyncRemoteMenu();
       });
-      row.appendChild(choice);
-      syncRemoteFolders.appendChild(row);
+      return syncMenuRow(choice);
     });
+    syncRemoteSubmenu.replaceChildren(...rows);
+  }
+
+  function closeSyncRemoteMenu() {
+    if (syncDirsController) syncDirsController.abort();
+    syncDirsController = null;
+    syncRemoteChoose.setAttribute("aria-expanded", "false");
+    renderSyncCurrent();
   }
 
   function openSyncRemoteMenu() {
     syncRemoteChoose.setAttribute("aria-expanded", "true");
-    syncRemoteCurrentRow.classList.add("hidden");
+    renderSyncCurrent();
     if (syncDirsController) syncDirsController.abort();
     syncDirsController = new AbortController();
     fetch(
@@ -1199,7 +1201,11 @@
       .then(renderSyncFolders)
       .catch(function (error) {
         if (error.name === "AbortError") return;
-        syncRemoteFolders.textContent = error.message.trim();
+        if (syncRemoteChoose.getAttribute("aria-expanded") !== "true") return;
+        const message = document.createElement("span");
+        message.className = "app-dir-path";
+        message.textContent = error.message.trim();
+        syncRemoteSubmenu.replaceChildren(syncMenuRow(message));
       });
   }
 
