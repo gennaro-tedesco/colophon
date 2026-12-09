@@ -11,6 +11,8 @@ import (
 	"strings"
 )
 
+const defaultSyncRemote = "dropbox:ebooks"
+
 type syncDiff struct {
 	LocalOnly  []string `json:"localOnly"`
 	RemoteOnly []string `json:"remoteOnly"`
@@ -19,10 +21,14 @@ type syncDiff struct {
 func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
 	a.mu.RLock()
 	root := a.cfg.LibraryDir
+	remotePath := a.cfg.SyncRemote
 	a.mu.RUnlock()
 	if root == "" {
 		http.Error(w, "Choose a library folder first.", http.StatusBadRequest)
 		return
+	}
+	if strings.TrimSpace(remotePath) == "" {
+		remotePath = defaultSyncRemote
 	}
 
 	local := make(map[string]bool)
@@ -59,7 +65,7 @@ func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	output, err := exec.CommandContext(r.Context(), rclonePath, "lsf", "dropbox:ebooks", "--files-only", "--include", "*.epub", "--ignore-case").Output()
+	output, err := exec.CommandContext(r.Context(), rclonePath, "lsf", remotePath, "--files-only", "--include", "*.epub", "--ignore-case").Output()
 	if err != nil {
 		http.Error(w, "Cannot list Dropbox EPUBs. Check your rclone configuration and connection.", http.StatusBadGateway)
 		return

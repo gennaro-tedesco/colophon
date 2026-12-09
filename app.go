@@ -75,6 +75,9 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.cfg = loadConfig()
 	a.cfg.Version = version
+	if a.cfg.SyncRemote == "" {
+		a.cfg.SyncRemote = defaultSyncRemote
+	}
 	a.fonts = listSystemFonts()
 	if a.root == "" {
 		a.root = a.cfg.LibraryDir

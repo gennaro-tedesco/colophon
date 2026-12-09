@@ -28,13 +28,14 @@ func TestSyncDiffListsLocalAndRemoteOnlyEPUBs(t *testing.T) {
 		t.Fatal(err)
 	}
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "rclone"), []byte("#!/bin/sh\nprintf 'shared.epub\\nremote.epub\\n'\n"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "rclone"), []byte("#!/bin/sh\n[ \"$2\" = 'dropbox:test' ] || exit 1\nprintf 'shared.epub\\nremote.epub\\n'\n"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 
 	app := NewApp(root)
 	app.cfg.LibraryDir = root
+	app.cfg.SyncRemote = "dropbox:test"
 	recorder := httptest.NewRecorder()
 	app.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, contract.Routes["syncDiff"], nil))
 	if recorder.Code != http.StatusOK {

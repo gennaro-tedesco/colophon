@@ -247,6 +247,25 @@ body.sidebar-collapsed #sidebar {
   scrollbar-color: var(--surface1) transparent;
 }
 
+#sync-nav .app-menu-row {
+  padding: 0;
+  gap: var(--library-app-menu-row-gap);
+}
+
+#sync-nav .app-menu-label,
+#sync-nav .app-dir-btn,
+#sync-nav .app-dir-path {
+  font-size: var(--fs-base);
+}
+
+#sync-nav .app-dir-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #sync-nav .group-header {
   width: 100%;
   margin-bottom: var(--library-group-section-margin-bottom);

@@ -11,6 +11,7 @@ type Config struct {
 	UIFontFamily string `json:"uiFontFamily"`
 	UIFontSize   int    `json:"uiFontSize"`
 	Theme        string `json:"theme"`
+	SyncRemote   string `json:"syncRemote"`
 	Version      string `json:"version,omitempty"`
 }
 

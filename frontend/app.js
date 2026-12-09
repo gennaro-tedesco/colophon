@@ -33,6 +33,8 @@
   const appTabSync = document.getElementById("app-tab-sync");
   const syncNav = document.getElementById("sync-nav");
   const syncDiff = document.getElementById("sync-diff");
+  const syncRemoteName = document.getElementById("sync-remote-name");
+  const syncRemoteChoose = document.getElementById("sync-remote-choose");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -63,6 +65,7 @@
     "--red",
     "--maroon",
   ];
+  const DEFAULT_SYNC_REMOTE = "dropbox:ebooks";
   const SIDEBAR_WIDTH_KEY = Settings.sidebarWidthKey;
   const SIDEBAR_LAST_KEY = Settings.sidebarLastKey;
   const SIDEBAR_MIN = parseFloat(settingValue("--sidebar-width-min"));
@@ -978,6 +981,9 @@
   window.go.main.App.GetConfig().then(function (cfg) {
     configReady = true;
     currentCfg = cfg;
+    const syncRemoteValue = cfg.syncRemote || DEFAULT_SYNC_REMOTE;
+    syncRemote.value = syncRemoteValue;
+    syncRemoteName.textContent = syncRemoteValue;
     applyUIConfig(cfg);
     initAppMenu(cfg);
     startupScanPending = Boolean(cfg.libraryDir && allBooks.length === 0);
@@ -1037,6 +1043,7 @@
     );
   });
   function loadSyncDiff() {
+    if (syncScanController) syncScanController.abort();
     syncDiff.textContent = t("sync.checking");
     syncScanController = new AbortController();
     fetch(Settings.routes.syncDiff, { signal: syncScanController.signal })
@@ -1104,6 +1111,51 @@
     if (readerOverlay.classList.contains("visible")) window.closeReader();
     setView("sync");
   });
+  function saveSyncRemote(value) {
+    value = value.trim() || DEFAULT_SYNC_REMOTE;
+    const cfg = Object.assign({}, currentCfg, { syncRemote: value });
+    window.go.main.App.SaveConfig(cfg).then(function () {
+      currentCfg = cfg;
+      syncRemoteName.textContent = value;
+      if (currentView === "sync") loadSyncDiff();
+    });
+  }
+
+  function editSyncRemote() {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "app-dir-btn sync-remote-input";
+    input.placeholder = DEFAULT_SYNC_REMOTE;
+    input.autocomplete = "off";
+    input.autocorrect = "off";
+    input.autocapitalize = "off";
+    input.spellcheck = "false";
+    input.value = syncRemoteName.textContent;
+    input.size = Math.max(12, syncRemoteName.textContent.length + 2);
+    syncRemoteName.replaceWith(input);
+    input.focus();
+    input.select();
+
+    function finish() {
+      const entered = input.value.trim();
+      if (entered !== "") {
+        syncRemoteName.textContent = entered;
+        saveSyncRemote(entered);
+      }
+      input.replaceWith(syncRemoteName);
+    }
+
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish();
+      } else if (event.key === "Escape") {
+        input.replaceWith(syncRemoteName);
+      }
+    });
+  }
+
+  syncRemoteChoose.addEventListener("click", editSyncRemote);
 
   search.addEventListener("input", () => {
     searchClear.classList.toggle("visible", search.value.length > 0);
