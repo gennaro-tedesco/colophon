@@ -469,6 +469,9 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case contract.Routes["syncDiff"]:
 		a.serveSyncDiff(w, r)
 		return
+	case contract.Routes["syncDirs"]:
+		a.serveSyncDirs(w, r)
+		return
 	}
 	a.mu.RLock()
 	h := a.handler

@@ -35,6 +35,11 @@
   const syncDiff = document.getElementById("sync-diff");
   const syncRemoteName = document.getElementById("sync-remote-name");
   const syncRemoteChoose = document.getElementById("sync-remote-choose");
+  const syncPicker = document.getElementById("sync-picker");
+  const syncPickerPath = document.getElementById("sync-picker-path");
+  const syncPickerSelect = document.getElementById("sync-picker-select");
+  const syncPickerClose = document.getElementById("sync-picker-close");
+  const syncPickerDirs = document.getElementById("sync-picker-dirs");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -1120,41 +1125,69 @@
     });
   }
 
-  function editSyncRemote() {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "app-dir-btn sync-remote-input";
-    input.placeholder = DEFAULT_SYNC_REMOTE;
-    input.autocomplete = "off";
-    input.autocorrect = "off";
-    input.autocapitalize = "off";
-    input.spellcheck = "false";
-    input.value = syncRemoteName.textContent;
-    input.size = Math.max(12, syncRemoteName.textContent.length + 2);
-    syncRemoteName.replaceWith(input);
-    input.focus();
-    input.select();
+  let syncPickerCurrent = "";
 
-    function finish() {
-      const entered = input.value.trim();
-      if (entered !== "") {
-        syncRemoteName.textContent = entered;
-        saveSyncRemote(entered);
-      }
-      input.replaceWith(syncRemoteName);
+  function renderSyncDirs(listing) {
+    syncPickerDirs.replaceChildren();
+    if (listing.path !== "") {
+      syncPickerDirs.appendChild(
+        syncFolderRow("..", function () {
+          loadSyncDirs(listing.parent);
+        }),
+      );
     }
-
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        finish();
-      } else if (event.key === "Escape") {
-        input.replaceWith(syncRemoteName);
-      }
+    listing.dirs.forEach(function (dir) {
+      syncPickerDirs.appendChild(
+        syncFolderRow(dir.replace(/[\/:]$/, ""), function () {
+          loadSyncDirs(dir);
+        }),
+      );
     });
   }
 
-  syncRemoteChoose.addEventListener("click", editSyncRemote);
+  function syncFolderRow(label, onclick) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "group-item";
+    row.textContent = label;
+    row.addEventListener("click", onclick);
+    return row;
+  }
+
+  function loadSyncDirs(path) {
+    syncPickerCurrent = path;
+    syncPicker.classList.remove("hidden");
+    syncPickerPath.textContent = path || t("sync.remotes");
+    syncPickerSelect.classList.toggle("hidden", path === "");
+    syncPickerDirs.textContent = t("sync.checking");
+    fetch(Settings.routes.syncDirs + "?path=" + encodeURIComponent(path))
+      .then(function (response) {
+        if (!response.ok)
+          return response.text().then(function (message) {
+            throw new Error(message);
+          });
+        return response.json();
+      })
+      .then(renderSyncDirs)
+      .catch(function (error) {
+        syncPickerDirs.textContent = error.message.trim();
+      });
+  }
+
+  function closeSyncPicker() {
+    syncPicker.classList.add("hidden");
+    syncPickerDirs.replaceChildren();
+  }
+
+  syncRemoteChoose.addEventListener("click", function () {
+    loadSyncDirs("");
+  });
+  syncPickerSelect.addEventListener("click", function () {
+    if (syncPickerCurrent === "") return;
+    saveSyncRemote(syncPickerCurrent);
+    closeSyncPicker();
+  });
+  syncPickerClose.addEventListener("click", closeSyncPicker);
 
   search.addEventListener("input", () => {
     searchClear.classList.toggle("visible", search.value.length > 0);
@@ -1303,6 +1336,7 @@
       syncScanController = null;
       syncDiff.replaceChildren();
       syncDiff.textContent = "";
+      closeSyncPicker();
     }
     if (view === "sync") {
       closeDrilldownModal();

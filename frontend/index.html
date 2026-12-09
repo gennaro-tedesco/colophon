@@ -247,6 +247,28 @@
             <span class="app-menu-chevron">›</span>
             <span id="sync-remote-name" class="app-dir-path">dropbox:ebooks</span>
           </div>
+          <div id="sync-picker" class="hidden">
+            <div class="app-menu-row">
+              <span id="sync-picker-path" class="app-dir-path"></span>
+              <button
+                type="button"
+                id="sync-picker-select"
+                class="app-dir-btn"
+                data-i18n="sync.select"
+              >
+                Select
+              </button>
+              <button
+                type="button"
+                id="sync-picker-close"
+                class="app-dir-btn"
+                data-i18n="sync.close"
+              >
+                Close
+              </button>
+            </div>
+            <div id="sync-picker-dirs"></div>
+          </div>
           <div class="app-menu-sep"></div>
           <button type="button" class="group-header" data-i18n="sync.add" disabled>Add</button>
           <button type="button" class="group-header" data-i18n="sync.replace" disabled>Replace</button>

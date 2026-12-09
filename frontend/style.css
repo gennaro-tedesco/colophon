@@ -266,6 +266,21 @@ body.sidebar-collapsed #sidebar {
   white-space: nowrap;
 }
 
+#sync-picker {
+  margin-top: var(--library-group-section-margin-bottom);
+}
+
+#sync-picker-dirs .group-item {
+  width: 100%;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: transparent;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
 #sync-nav .group-header {
   width: 100%;
   margin-bottom: var(--library-group-section-margin-bottom);

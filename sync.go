@@ -2,10 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
-	"io/fs"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -16,6 +16,83 @@ const defaultSyncRemote = "dropbox:ebooks"
 type syncDiff struct {
 	LocalOnly  []string `json:"localOnly"`
 	RemoteOnly []string `json:"remoteOnly"`
+}
+
+type syncDirListing struct {
+	Path   string   `json:"path"`
+	Parent string   `json:"parent"`
+	Dirs   []string `json:"dirs"`
+}
+
+func rcloneBinary() (string, error) {
+	if path, err := exec.LookPath("rclone"); err == nil {
+		return path, nil
+	}
+	for _, path := range []string{"/opt/homebrew/bin/rclone", "/usr/local/bin/rclone"} {
+		if found, err := exec.LookPath(path); err == nil {
+			return found, nil
+		}
+	}
+	return "", exec.ErrNotFound
+}
+
+func syncJoinPath(base, name string) string {
+	name = strings.TrimSuffix(name, "/")
+	if strings.HasSuffix(base, ":") {
+		return base + name
+	}
+	return strings.TrimSuffix(base, "/") + "/" + name
+}
+
+func syncParentPath(path string) string {
+	if path == "" || strings.HasSuffix(path, ":") {
+		return ""
+	}
+	path = strings.TrimSuffix(path, "/")
+	if idx := strings.LastIndex(path, "/"); idx >= 0 {
+		return path[:idx]
+	}
+	if idx := strings.Index(path, ":"); idx >= 0 {
+		return path[:idx+1]
+	}
+	return ""
+}
+
+func (a *App) serveSyncDirs(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimSpace(r.URL.Query().Get("path"))
+	rclonePath, err := rcloneBinary()
+	if err != nil {
+		http.Error(w, "Cannot find rclone.", http.StatusServiceUnavailable)
+		return
+	}
+
+	listing := syncDirListing{Path: path, Parent: syncParentPath(path), Dirs: []string{}}
+	if path == "" {
+		output, err := exec.CommandContext(r.Context(), rclonePath, "listremotes").Output()
+		if err != nil {
+			http.Error(w, "Cannot list rclone remotes. Check your rclone configuration.", http.StatusBadGateway)
+			return
+		}
+		for _, name := range strings.Split(strings.TrimSuffix(string(output), "\n"), "\n") {
+			if name = strings.TrimSpace(name); name != "" {
+				listing.Dirs = append(listing.Dirs, name)
+			}
+		}
+	} else {
+		output, err := exec.CommandContext(r.Context(), rclonePath, "lsf", path, "--dirs-only").Output()
+		if err != nil {
+			http.Error(w, "Cannot list remote folders. Check your rclone configuration and connection.", http.StatusBadGateway)
+			return
+		}
+		for _, name := range strings.Split(strings.TrimSuffix(string(output), "\n"), "\n") {
+			if name = strings.TrimSpace(name); name != "" {
+				listing.Dirs = append(listing.Dirs, syncJoinPath(path, name))
+			}
+		}
+	}
+	sort.Strings(listing.Dirs)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(listing)
 }
 
 func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
@@ -52,14 +129,7 @@ func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rclonePath, err := exec.LookPath("rclone")
-	if err != nil {
-		for _, path := range []string{"/opt/homebrew/bin/rclone", "/usr/local/bin/rclone"} {
-			if rclonePath, err = exec.LookPath(path); err == nil {
-				break
-			}
-		}
-	}
+	rclonePath, err := rcloneBinary()
 	if err != nil {
 		http.Error(w, "Cannot find rclone.", http.StatusServiceUnavailable)
 		return

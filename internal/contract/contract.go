@@ -35,6 +35,7 @@ var Routes = map[string]string{
 	"config":    "/api/config",
 	"library":   "/api/library",
 	"syncDiff":  "/api/sync-diff",
+	"syncDirs":  "/api/sync-dirs",
 	"fonts":     "/api/fonts",
 	"read":      "/read/",
 	"search":    "/reader-search/",
