@@ -54,6 +54,7 @@ type App struct {
 	ctx               context.Context
 	mu                sync.RWMutex
 	scanMu            sync.Mutex
+	syncMu            sync.Mutex
 	root              string
 	lib               model.Library
 	handler           *server.Handler
@@ -471,6 +472,12 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case contract.Routes["syncDirs"]:
 		a.serveSyncDirs(w, r)
+		return
+	case contract.Routes["syncPreview"]:
+		a.serveSyncPreview(w, r)
+		return
+	case contract.Routes["syncRun"]:
+		a.serveSyncRun(w, r)
 		return
 	}
 	a.mu.RLock()

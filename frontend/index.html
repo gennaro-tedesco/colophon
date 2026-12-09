@@ -237,23 +237,32 @@
           <div class="app-menu-submenu-wrap" id="sync-remote-wrap">
             <div class="app-menu-row">
               <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
+              <div id="sync-remote-anchor">
+                <button
+                  type="button"
+                  id="sync-remote-choose"
+                  class="app-dir-btn"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  data-i18n="menu.choose"
+                >
+                  Choose
+                </button>
+                <div class="app-submenu" id="sync-remote-submenu"></div>
+              </div>
               <button
                 type="button"
-                id="sync-remote-choose"
+                id="sync-refresh-btn"
                 class="app-dir-btn"
-                aria-haspopup="true"
-                aria-expanded="false"
-                data-i18n="menu.choose"
+                data-i18n="menu.refresh"
               >
-                Choose
+                Refresh
               </button>
-              <span class="app-menu-chevron" aria-hidden="true">›</span>
             </div>
-            <div class="app-submenu" id="sync-remote-submenu"></div>
           </div>
-          <button type="button" class="group-header" data-i18n="sync.add" disabled>Add</button>
-          <button type="button" class="group-header" data-i18n="sync.replace" disabled>Replace</button>
-          <button type="button" class="group-header" data-i18n="sync.pull" disabled>Pull</button>
+          <button id="sync-add" type="button" class="group-header" data-i18n="sync.add">Add</button>
+          <button id="sync-replace" type="button" class="group-header" data-i18n="sync.replace">Replace</button>
+          <button id="sync-pull" type="button" class="group-header" data-i18n="sync.pull">Pull</button>
         </nav>
       </aside>
       <div id="sidebar-resizer" aria-hidden="true"></div>
@@ -538,6 +547,36 @@
               >Toggle zen mode</span
             >
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sync-backdrop" class="hidden">
+      <div id="sync-modal" role="dialog" aria-modal="true" aria-label="Sync preview">
+        <div id="sync-header">
+          <span id="sync-title"></span>
+          <button id="sync-close" type="button" title="Close">✕</button>
+        </div>
+        <div id="sync-body">
+          <div id="sync-preview-list" aria-live="polite"></div>
+        </div>
+        <div id="sync-footer">
+          <button
+            id="sync-cancel"
+            type="button"
+            class="prefs-btn"
+            data-i18n="sync.cancel"
+          >
+            Cancel
+          </button>
+          <button
+            id="sync-confirm"
+            type="button"
+            class="prefs-btn prefs-btn-primary"
+            data-i18n="sync.apply"
+          >
+            Apply
+          </button>
         </div>
       </div>
     </div>

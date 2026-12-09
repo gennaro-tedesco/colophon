@@ -32,16 +32,18 @@ type Group struct {
 }
 
 var Routes = map[string]string{
-	"config":    "/api/config",
-	"library":   "/api/library",
-	"syncDiff":  "/api/sync-diff",
-	"syncDirs":  "/api/sync-dirs",
-	"fonts":     "/api/fonts",
-	"read":      "/read/",
-	"search":    "/reader-search/",
-	"cover":     "/cover/",
-	"readerCSS": "/reader-assets/reader.css",
-	"readerJS":  "/reader-assets/reader.js",
+	"config":      "/api/config",
+	"library":     "/api/library",
+	"syncDiff":    "/api/sync-diff",
+	"syncDirs":    "/api/sync-dirs",
+	"syncPreview": "/api/sync-preview",
+	"syncRun":     "/api/sync-run",
+	"fonts":       "/api/fonts",
+	"read":        "/read/",
+	"search":      "/reader-search/",
+	"cover":       "/cover/",
+	"readerCSS":   "/reader-assets/reader.css",
+	"readerJS":    "/reader-assets/reader.js",
 }
 
 var Events = map[string]string{

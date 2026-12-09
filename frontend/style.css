@@ -201,6 +201,40 @@ body.sync-view #toolbar {
   cursor: default;
 }
 
+#sync-diff .book-row-header {
+  flex-wrap: nowrap;
+}
+
+#sync-diff .book-row-title-wrap {
+  flex: 0 1 auto;
+}
+
+#sync-diff .book-row-author {
+  margin-left: 0;
+}
+
+#sync-diff .sync-remote .book-row-header {
+  justify-content: flex-end;
+}
+
+#sync-diff .sync-modified .book-row-header {
+  justify-content: center;
+}
+
+.sync-modified .book-row-title {
+  color: var(--yellow);
+}
+
+.sync-modified .book-row-title::before {
+  content: "* ";
+}
+
+#sync-diff.sync-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .sync-local .book-row-title {
   color: var(--green);
 }
@@ -275,6 +309,20 @@ body.sync-view #sync-nav {
 
 #sync-nav .app-submenu {
   z-index: var(--library-app-menu-panel-z-index);
+}
+
+#sync-remote-anchor {
+  position: relative;
+}
+
+#sync-remote-submenu {
+  left: 0;
+  top: 100%;
+}
+
+.sync-remote-check {
+  margin-left: auto;
+  color: var(--green);
 }
 
 #sync-nav .group-header {
@@ -1124,7 +1172,8 @@ body.reader-zen #reader-overlay {
 
 /* ── Preferences modal ── */
 
-#prefs-backdrop {
+#prefs-backdrop,
+#sync-backdrop {
   position: fixed;
   inset: 0;
   background: var(--modal-backdrop);
@@ -1146,7 +1195,8 @@ body.reader-zen #reader-overlay {
   justify-content: center;
 }
 
-#prefs-modal {
+#prefs-modal,
+#sync-modal {
   width: var(--library-prefs-modal-width);
   background: var(--mantle);
   border: var(--library-prefs-modal-border);
@@ -1170,7 +1220,8 @@ body.reader-zen #reader-overlay {
   flex-direction: column;
 }
 
-#prefs-header {
+#prefs-header,
+#sync-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1214,7 +1265,8 @@ body.reader-zen #reader-overlay {
   border-bottom-color: var(--blue);
 }
 
-#prefs-title {
+#prefs-title,
+#sync-title {
   font-family: var(--font-serif);
   font-size: var(--fs-md);
   color: var(--blue);
@@ -1226,7 +1278,8 @@ body.reader-zen #reader-overlay {
   color: var(--blue);
 }
 
-#prefs-close {
+#prefs-close,
+#sync-close {
   background: none;
   border: none;
   color: var(--overlay1);
@@ -1248,7 +1301,8 @@ body.reader-zen #reader-overlay {
   transition: color var(--motion-fast);
 }
 
-#prefs-close:hover {
+#prefs-close:hover,
+#sync-close:hover {
   color: var(--peach);
 }
 
@@ -1375,11 +1429,68 @@ input[type="range"].prefs-input {
   background: var(--mix-blue-30-surface0);
 }
 
-#prefs-footer {
+#prefs-footer,
+#sync-footer {
   padding: var(--library-prefs-footer-padding);
   display: flex;
   justify-content: flex-end;
   border-top: var(--library-prefs-footer-border-top);
+}
+
+#sync-modal {
+  max-height: 70vh;
+}
+
+#sync-footer {
+  gap: 10px;
+}
+
+#sync-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface1) transparent;
+  padding: var(--library-prefs-body-padding);
+}
+
+#sync-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+}
+
+.sync-change {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.sync-change-action {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  letter-spacing: var(--library-prefs-label-letter-spacing);
+  text-transform: uppercase;
+}
+
+.sync-change-added .sync-change-action {
+  color: var(--green);
+}
+
+.sync-change-updated .sync-change-action {
+  color: var(--yellow);
+}
+
+.sync-change-removed .sync-change-action {
+  color: var(--red);
+}
+
+.sync-change-name {
+  overflow-wrap: anywhere;
 }
 
 /* ── App settings menu ── */
@@ -1506,6 +1617,11 @@ input[type="range"].prefs-input {
   color: var(--text);
 }
 
+#sync-remote-wrap > .app-menu-row:hover {
+  background: transparent;
+  color: inherit;
+}
+
 .app-menu-label {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
@@ -1596,7 +1712,8 @@ input[type="range"].prefs-input {
   transition: opacity var(--motion-fast) ease;
 }
 
-.app-menu-submenu-wrap:hover .app-submenu {
+.app-menu-submenu-wrap:not(#sync-remote-wrap):hover .app-submenu,
+#sync-remote-choose[aria-expanded="true"] + #sync-remote-submenu {
   opacity: 1;
   pointer-events: auto;
 }
