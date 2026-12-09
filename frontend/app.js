@@ -1141,7 +1141,11 @@
     return idx < 0 ? configured : configured.slice(0, idx + 1);
   }
 
+  let syncDirsController = null;
+
   function closeSyncRemoteMenu() {
+    if (syncDirsController) syncDirsController.abort();
+    syncDirsController = null;
     syncRemoteFolders.replaceChildren();
     syncRemoteCurrentRow.classList.remove("hidden");
     syncRemoteChoose.setAttribute("aria-expanded", "false");
@@ -1154,6 +1158,7 @@
   }
 
   function renderSyncFolders(listing) {
+    if (syncRemoteChoose.getAttribute("aria-expanded") !== "true") return;
     syncRemoteFolders.replaceChildren();
     const selected = currentCfg.syncRemote || DEFAULT_SYNC_REMOTE;
     listing.dirs.forEach(function (dir) {
@@ -1176,10 +1181,13 @@
   function openSyncRemoteMenu() {
     syncRemoteChoose.setAttribute("aria-expanded", "true");
     syncRemoteCurrentRow.classList.add("hidden");
+    if (syncDirsController) syncDirsController.abort();
+    syncDirsController = new AbortController();
     fetch(
       Settings.routes.syncDirs +
         "?path=" +
         encodeURIComponent(syncRemoteRoot()),
+      { signal: syncDirsController.signal },
     )
       .then(function (response) {
         if (!response.ok)
@@ -1190,6 +1198,7 @@
       })
       .then(renderSyncFolders)
       .catch(function (error) {
+        if (error.name === "AbortError") return;
         syncRemoteFolders.textContent = error.message.trim();
       });
   }
