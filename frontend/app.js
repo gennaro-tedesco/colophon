@@ -982,7 +982,6 @@
     configReady = true;
     currentCfg = cfg;
     const syncRemoteValue = cfg.syncRemote || DEFAULT_SYNC_REMOTE;
-    syncRemote.value = syncRemoteValue;
     syncRemoteName.textContent = syncRemoteValue;
     applyUIConfig(cfg);
     initAppMenu(cfg);
