@@ -54,6 +54,7 @@ type App struct {
 	ctx               context.Context
 	mu                sync.RWMutex
 	scanMu            sync.Mutex
+	syncMu            sync.Mutex
 	root              string
 	lib               model.Library
 	handler           *server.Handler
@@ -75,6 +76,9 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.cfg = loadConfig()
 	a.cfg.Version = version
+	if a.cfg.SyncRemote == "" {
+		a.cfg.SyncRemote = defaultSyncRemote
+	}
 	a.fonts = listSystemFonts()
 	if a.root == "" {
 		a.root = a.cfg.LibraryDir
@@ -462,6 +466,18 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err := json.NewEncoder(w).Encode(lib); err != nil {
 			return
 		}
+		return
+	case contract.Routes["syncDiff"]:
+		a.serveSyncDiff(w, r)
+		return
+	case contract.Routes["syncDirs"]:
+		a.serveSyncDirs(w, r)
+		return
+	case contract.Routes["syncPreview"]:
+		a.serveSyncPreview(w, r)
+		return
+	case contract.Routes["syncRun"]:
+		a.serveSyncRun(w, r)
 		return
 	}
 	a.mu.RLock()

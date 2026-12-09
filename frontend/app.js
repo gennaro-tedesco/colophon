@@ -12,6 +12,8 @@
   let currentDrilldown = null;
   let drilldownBaseFilters = null;
   let readerOverlayLoading = false;
+  let syncScanController = null;
+  let syncChanges = null;
 
   const navRefs = groupValues(() => new Map());
   const sectionRefs = new Map();
@@ -29,6 +31,21 @@
   const scanStatus = document.getElementById("scan-status");
   const appTabLibrary = document.getElementById("app-tab-library");
   const appTabReader = document.getElementById("app-tab-reader");
+  const appTabSync = document.getElementById("app-tab-sync");
+  const syncNav = document.getElementById("sync-nav");
+  const syncDiff = document.getElementById("sync-diff");
+  const syncRemoteWrap = document.getElementById("sync-remote-wrap");
+  const syncRemoteChoose = document.getElementById("sync-remote-choose");
+  const syncRemoteSubmenu = document.getElementById("sync-remote-submenu");
+  const syncAdd = document.getElementById("sync-add");
+  const syncReplace = document.getElementById("sync-replace");
+  const syncPull = document.getElementById("sync-pull");
+  const syncBackdrop = document.getElementById("sync-backdrop");
+  const syncTitle = document.getElementById("sync-title");
+  const syncPreviewList = document.getElementById("sync-preview-list");
+  const syncConfirm = document.getElementById("sync-confirm");
+  const syncCancel = document.getElementById("sync-cancel");
+  const syncClose = document.getElementById("sync-close");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
   const sidebarToggle = document.getElementById("sidebar-toggle");
@@ -59,6 +76,7 @@
     "--red",
     "--maroon",
   ];
+  const DEFAULT_SYNC_REMOTE = "dropbox:ebooks";
   const SIDEBAR_WIDTH_KEY = Settings.sidebarWidthKey;
   const SIDEBAR_LAST_KEY = Settings.sidebarLastKey;
   const SIDEBAR_MIN = parseFloat(settingValue("--sidebar-width-min"));
@@ -939,7 +957,11 @@
   document
     .getElementById("sidebar-logo")
     .addEventListener("click", function () {
-      document.getElementById("app-rescan-btn").click();
+      if (currentView === "sync") {
+        loadSyncDiff();
+      } else {
+        document.getElementById("app-rescan-btn").click();
+      }
     });
 
   appOpenReaderRow.addEventListener("click", function () {
@@ -974,6 +996,7 @@
   window.go.main.App.GetConfig().then(function (cfg) {
     configReady = true;
     currentCfg = cfg;
+    renderSyncCurrent();
     applyUIConfig(cfg);
     initAppMenu(cfg);
     startupScanPending = Boolean(cfg.libraryDir && allBooks.length === 0);
@@ -992,6 +1015,9 @@
     if (!searchScopeWrap.contains(event.target)) {
       closeSearchScopeMenu();
     }
+    if (!syncRemoteWrap.contains(event.target)) {
+      closeSyncRemoteMenu();
+    }
   });
 
   function getLastRead() {
@@ -1007,8 +1033,15 @@
   function syncAppTabs() {
     const readerOpen = readerOverlay.classList.contains("visible");
     appTabReader.disabled = !readerTabEnabled;
-    appTabLibrary.classList.toggle("is-active", !readerOpen);
+    appTabLibrary.classList.toggle(
+      "is-active",
+      !readerOpen && currentView !== "sync",
+    );
     appTabReader.classList.toggle("is-active", readerOpen);
+    appTabSync.classList.toggle(
+      "is-active",
+      !readerOpen && currentView === "sync",
+    );
   }
 
   syncAppTabs();
@@ -1024,6 +1057,361 @@
     openReaderURL(
       Settings.routes.read + data.path + "?chapter=" + (data.chapter || 0),
     );
+  });
+  function loadSyncDiff() {
+    if (syncScanController) syncScanController.abort();
+    syncChanges = null;
+    syncAdd.disabled = true;
+    syncReplace.disabled = true;
+    syncDiff.classList.add("sync-empty");
+    const loading = document.createElement("div");
+    loading.className = "scan-loading";
+    const spinner = document.createElement("div");
+    spinner.className = "scan-loading-spinner";
+    const message = document.createElement("div");
+    message.textContent = t("sync.checking");
+    loading.append(spinner, message);
+    syncDiff.replaceChildren(loading);
+    syncScanController = new AbortController();
+    syncFetch("replace", false, syncScanController.signal)
+      .then(function (result) {
+        syncChanges = result.changes;
+        syncAdd.disabled = false;
+        syncReplace.disabled = false;
+        syncDiff.classList.remove("sync-empty");
+        syncDiff.replaceChildren();
+        const names = result.changes.slice().sort(function (a, b) {
+          return a.name.localeCompare(b.name);
+        });
+        if (!names.length) {
+          syncDiff.textContent = t("sync.noDifferences");
+          syncDiff.classList.add("sync-empty");
+          return;
+        }
+        const localBooks = new Map(
+          allBooks.map(function (book) {
+            return [book.path.split("/").pop(), book];
+          }),
+        );
+        names.forEach(function (item) {
+          const label = item.name.replace(/\.epub$/i, "");
+          const separator = label.lastIndexOf(" - ");
+          const indexed =
+            item.action !== "removed" ? localBooks.get(item.name) : null;
+          const row = bookRow(
+            {
+              title: indexed
+                ? indexed.title
+                : separator < 0
+                  ? label
+                  : label.slice(0, separator),
+              authors: indexed
+                ? indexed.authors
+                : separator < 0
+                  ? []
+                  : [label.slice(separator + 3)],
+              path: item.name,
+            },
+            { disableOpen: true },
+          );
+          row.classList.add(
+            item.action === "added"
+              ? "sync-local"
+              : item.action === "removed"
+                ? "sync-remote"
+                : "sync-modified",
+          );
+          syncDiff.appendChild(row);
+        });
+      })
+      .catch(function (error) {
+        if (error.name === "AbortError") return;
+        syncDiff.textContent = error.message.trim();
+      });
+  }
+
+  appTabSync.addEventListener("click", function () {
+    if (readerOverlay.classList.contains("visible")) window.closeReader();
+    setView("sync");
+  });
+  document
+    .getElementById("sync-refresh-btn")
+    .addEventListener("click", function () {
+      loadSyncDiff();
+    });
+  function saveSyncRemote(value) {
+    value = value.trim() || DEFAULT_SYNC_REMOTE;
+    syncChanges = null;
+    syncAdd.disabled = true;
+    syncReplace.disabled = true;
+    const cfg = Object.assign({}, currentCfg, { syncRemote: value });
+    currentCfg = cfg;
+    window.go.main.App.SaveConfig(cfg).then(function () {
+      renderSyncCurrent();
+      if (currentView === "sync") loadSyncDiff();
+    });
+  }
+
+  function syncFolderLabel(path) {
+    const idx = path.indexOf(":");
+    if (idx < 0) return path.replace(/:$/, "");
+    const rest = path.slice(idx + 1).replace(/\/$/, "");
+    if (rest === "") return path.slice(0, idx);
+    return rest.slice(rest.lastIndexOf("/") + 1);
+  }
+
+  function syncRemoteRoot() {
+    const configured = currentCfg.syncRemote || DEFAULT_SYNC_REMOTE;
+    const idx = configured.indexOf(":");
+    return idx < 0 ? configured : configured.slice(0, idx + 1);
+  }
+
+  let syncDirsController = null;
+
+  function syncMenuRow(node) {
+    const row = document.createElement("div");
+    row.className = "app-menu-row";
+    row.appendChild(node);
+    return row;
+  }
+
+  function renderSyncCurrent() {
+    const path = document.createElement("span");
+    path.className = "app-dir-path";
+    path.textContent = syncFolderLabel(
+      currentCfg.syncRemote || DEFAULT_SYNC_REMOTE,
+    );
+    syncRemoteSubmenu.replaceChildren(syncMenuRow(path));
+  }
+
+  function renderSyncFolders(listing) {
+    if (syncRemoteChoose.getAttribute("aria-expanded") !== "true") return;
+    const selected = currentCfg.syncRemote || DEFAULT_SYNC_REMOTE;
+    const dirs = listing.dirs.includes(selected)
+      ? listing.dirs
+      : [selected].concat(listing.dirs);
+    const rows = dirs.map(function (dir) {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = "app-lang-btn";
+      choice.textContent = syncFolderLabel(dir);
+      choice.addEventListener("click", function () {
+        saveSyncRemote(dir);
+        closeSyncRemoteMenu();
+      });
+      const row = syncMenuRow(choice);
+      if (dir === selected) {
+        choice.setAttribute("aria-current", "true");
+        const check = document.createElement("span");
+        check.className = "sync-remote-check";
+        check.setAttribute("aria-hidden", "true");
+        check.textContent = "✓";
+        row.appendChild(check);
+      }
+      return row;
+    });
+    syncRemoteSubmenu.replaceChildren(...rows);
+  }
+
+  function closeSyncRemoteMenu() {
+    if (syncDirsController) syncDirsController.abort();
+    syncDirsController = null;
+    syncRemoteChoose.setAttribute("aria-expanded", "false");
+    renderSyncCurrent();
+  }
+
+  function openSyncRemoteMenu() {
+    syncRemoteChoose.setAttribute("aria-expanded", "true");
+    const spinner = document.createElement("span");
+    spinner.className = "scan-loading-spinner";
+    spinner.setAttribute("aria-label", t("sync.checking"));
+    syncRemoteSubmenu.replaceChildren(syncMenuRow(spinner));
+    if (syncDirsController) syncDirsController.abort();
+    syncDirsController = new AbortController();
+    fetch(
+      Settings.routes.syncDirs +
+        "?path=" +
+        encodeURIComponent(syncRemoteRoot()),
+      { signal: syncDirsController.signal },
+    )
+      .then(function (response) {
+        if (!response.ok)
+          return response.text().then(function (message) {
+            throw new Error(message);
+          });
+        return response.json();
+      })
+      .then(renderSyncFolders)
+      .catch(function (error) {
+        if (error.name === "AbortError") return;
+        if (syncRemoteChoose.getAttribute("aria-expanded") !== "true") return;
+        const message = document.createElement("span");
+        message.className = "app-dir-path";
+        message.textContent = error.message.trim();
+        syncRemoteSubmenu.replaceChildren(syncMenuRow(message));
+      });
+  }
+
+  syncRemoteChoose.addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (syncRemoteChoose.getAttribute("aria-expanded") === "true") {
+      closeSyncRemoteMenu();
+      return;
+    }
+    openSyncRemoteMenu();
+  });
+
+  let syncJob = null;
+
+  function syncChangeLabel(mode, action) {
+    if (action === "added") {
+      return t(mode === "pull" ? "sync.download" : "sync.upload");
+    }
+    if (action === "updated") {
+      return t(mode === "pull" ? "sync.updateLocal" : "sync.updateRemote");
+    }
+    return t("sync.removeRemote");
+  }
+
+  function renderSyncPreview(result) {
+    syncPreviewList.replaceChildren();
+    if (!result.changes.length) {
+      syncPreviewList.textContent = t("sync.noChanges");
+      return;
+    }
+    result.changes.forEach(function (change) {
+      const row = document.createElement("div");
+      row.className = "sync-change sync-change-" + change.action;
+      const action = document.createElement("span");
+      action.className = "sync-change-action";
+      action.textContent = syncChangeLabel(result.mode, change.action);
+      const name = document.createElement("span");
+      name.className = "sync-change-name";
+      name.textContent = change.name;
+      row.appendChild(action);
+      row.appendChild(name);
+      syncPreviewList.appendChild(row);
+    });
+  }
+
+  function closeSyncModal(force) {
+    if (syncJob && syncJob.running && !force) return;
+    if (syncJob && syncJob.controller) syncJob.controller.abort();
+    syncJob = null;
+    syncBackdrop.classList.add("hidden");
+    syncPreviewList.replaceChildren();
+    syncConfirm.disabled = true;
+    syncConfirm.classList.remove("hidden");
+    syncCancel.disabled = false;
+  }
+
+  function syncFetch(mode, run, signal) {
+    return fetch(
+      (run ? Settings.routes.syncRun : Settings.routes.syncPreview) +
+        "?mode=" +
+        encodeURIComponent(mode),
+      { method: run ? "POST" : "GET", signal: signal },
+    ).then(function (response) {
+      if (!response.ok)
+        return response.text().then(function (message) {
+          throw new Error(message);
+        });
+      return response.json();
+    });
+  }
+
+  function openSyncModal(mode) {
+    if (syncJob && syncJob.running) return;
+    closeSyncModal(true);
+    const job = { mode: mode, controller: null, running: false };
+    syncJob = job;
+    syncBackdrop.classList.remove("hidden");
+    syncTitle.textContent = t("sync.previewTitle", {
+      mode: t("sync." + mode),
+    });
+    syncPreviewList.textContent = t("sync.previewing");
+    syncConfirm.disabled = true;
+    syncCancel.disabled = false;
+    if (mode !== "pull") {
+      if (!syncChanges) {
+        syncPreviewList.textContent = t("sync.checking");
+        return;
+      }
+      const result = {
+        mode: mode,
+        changes: syncChanges.filter(function (change) {
+          return mode === "replace" || change.action !== "removed";
+        }),
+      };
+      renderSyncPreview(result);
+      syncConfirm.disabled = result.changes.length === 0;
+      return;
+    }
+    job.controller = new AbortController();
+    syncFetch(mode, false, job.controller.signal)
+      .then(function (result) {
+        if (syncJob !== job) return;
+        renderSyncPreview(result);
+        syncConfirm.disabled = result.changes.length === 0;
+      })
+      .catch(function (error) {
+        if (error.name === "AbortError" || syncJob !== job) return;
+        syncPreviewList.textContent = error.message.trim();
+      });
+  }
+
+  function runSyncJob() {
+    const job = syncJob;
+    if (!job) return;
+    job.running = true;
+    syncConfirm.disabled = true;
+    syncConfirm.classList.add("hidden");
+    syncCancel.disabled = true;
+    syncPreviewList.textContent = t("sync.applying");
+    syncFetch(job.mode, true)
+      .then(function () {
+        if (syncJob !== job) return;
+        const mode = job.mode;
+        closeSyncModal(true);
+        loadSyncDiff();
+        if (mode === "pull") {
+          window.go.main.App.Rescan()
+            .then(function () {
+              return window.go.main.App.GetLibrary();
+            })
+            .then(function (lib) {
+              applyLibraryData(lib && lib.books ? lib.books : []);
+            })
+            .catch(function () {});
+        }
+      })
+      .catch(function (error) {
+        if (syncJob !== job) return;
+        job.running = false;
+        syncPreviewList.textContent = error.message.trim();
+        syncConfirm.classList.remove("hidden");
+        syncCancel.disabled = false;
+      });
+  }
+
+  syncAdd.addEventListener("click", function () {
+    openSyncModal("add");
+  });
+  syncReplace.addEventListener("click", function () {
+    openSyncModal("replace");
+  });
+  syncPull.addEventListener("click", function () {
+    openSyncModal("pull");
+  });
+  syncConfirm.addEventListener("click", runSyncJob);
+  syncCancel.addEventListener("click", function () {
+    closeSyncModal();
+  });
+  syncClose.addEventListener("click", function () {
+    closeSyncModal();
+  });
+  syncBackdrop.addEventListener("click", function (event) {
+    if (event.target === syncBackdrop) closeSyncModal();
   });
 
   search.addEventListener("input", () => {
@@ -1085,6 +1473,10 @@
     }
     if (!helpBackdrop.classList.contains("hidden")) {
       helpBackdrop.classList.add("hidden");
+      return;
+    }
+    if (!syncBackdrop.classList.contains("hidden")) {
+      closeSyncModal();
     }
   });
 
@@ -1164,6 +1556,26 @@
     if (currentView === view) return;
     currentView = view;
     updateViewButtons();
+    document.body.classList.toggle("sync-view", view === "sync");
+    nav.classList.toggle("hidden", view === "sync");
+    syncNav.classList.toggle("hidden", view !== "sync");
+    syncDiff.classList.toggle("hidden", view !== "sync");
+    if (view !== "sync") {
+      if (syncScanController) syncScanController.abort();
+      syncScanController = null;
+      syncDiff.replaceChildren();
+      syncDiff.textContent = "";
+      closeSyncRemoteMenu();
+    }
+    if (view === "sync") {
+      closeDrilldownModal();
+      destroyCharts(statsCharts);
+      stats.innerHTML = "";
+      stats.classList.add("hidden");
+      list.classList.add("hidden");
+      loadSyncDiff();
+      return;
+    }
     if (view === "stats") {
       list.classList.add("hidden");
       stats.classList.remove("hidden");

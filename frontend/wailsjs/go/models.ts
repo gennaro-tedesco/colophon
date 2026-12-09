@@ -134,6 +134,7 @@ export namespace main {
 	    uiFontFamily: string;
 	    uiFontSize: number;
 	    theme: string;
+	    syncRemote: string;
 	    version?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -146,6 +147,7 @@ export namespace main {
 	        this.uiFontFamily = source["uiFontFamily"];
 	        this.uiFontSize = source["uiFontSize"];
 	        this.theme = source["theme"];
+	        this.syncRemote = source["syncRemote"];
 	        this.version = source["version"];
 	    }
 	}

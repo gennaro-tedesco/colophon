@@ -29,9 +29,10 @@
       >
         Reader
       </button>
+      <button id="app-tab-sync" type="button" class="app-tab" data-i18n="help.syncTab">Sync</button>
       <svg
         id="app-tabs-contour"
-        viewBox="0 0 320 52"
+        viewBox="0 0 480 52"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
@@ -41,7 +42,11 @@
         />
         <path
           class="app-tabs-contour-reader"
-          d="M320 0 H160 C136 0 152 52 128 52 H320 Z"
+          d="M128 52 C152 52 136 0 160 0 H320 C344 0 328 52 352 52 Z"
+        />
+        <path
+          class="app-tabs-contour-sync"
+          d="M480 0 H320 C296 0 312 52 288 52 H480 Z"
         />
       </svg>
       <div class="app-tabs-fade app-tabs-fade-left" aria-hidden="true"></div>
@@ -228,6 +233,37 @@
           <img id="sidebar-logo" class="logo" src="logo.png" alt="" />
         </header>
         <nav id="nav"></nav>
+        <nav id="sync-nav" class="hidden">
+          <div class="app-menu-submenu-wrap" id="sync-remote-wrap">
+            <div class="app-menu-row">
+              <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
+              <div id="sync-remote-anchor">
+                <button
+                  type="button"
+                  id="sync-remote-choose"
+                  class="app-dir-btn"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  data-i18n="menu.choose"
+                >
+                  Choose
+                </button>
+                <div class="app-submenu" id="sync-remote-submenu"></div>
+              </div>
+              <button
+                type="button"
+                id="sync-refresh-btn"
+                class="app-dir-btn"
+                data-i18n="menu.refresh"
+              >
+                Refresh
+              </button>
+            </div>
+          </div>
+          <button id="sync-add" type="button" class="group-header" data-i18n="sync.add">Add</button>
+          <button id="sync-replace" type="button" class="group-header" data-i18n="sync.replace">Replace</button>
+          <button id="sync-pull" type="button" class="group-header" data-i18n="sync.pull">Pull</button>
+        </nav>
       </aside>
       <div id="sidebar-resizer" aria-hidden="true"></div>
       <main id="main">
@@ -293,6 +329,7 @@
         </div>
         <div id="list"></div>
         <div id="stats" class="hidden"></div>
+        <div id="sync-diff" class="hidden" aria-live="polite"></div>
       </main>
     </div>
 
@@ -510,6 +547,36 @@
               >Toggle zen mode</span
             >
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sync-backdrop" class="hidden">
+      <div id="sync-modal" role="dialog" aria-modal="true" aria-label="Sync preview">
+        <div id="sync-header">
+          <span id="sync-title"></span>
+          <button id="sync-close" type="button" title="Close">✕</button>
+        </div>
+        <div id="sync-body">
+          <div id="sync-preview-list" aria-live="polite"></div>
+        </div>
+        <div id="sync-footer">
+          <button
+            id="sync-cancel"
+            type="button"
+            class="prefs-btn"
+            data-i18n="sync.cancel"
+          >
+            Cancel
+          </button>
+          <button
+            id="sync-confirm"
+            type="button"
+            class="prefs-btn prefs-btn-primary"
+            data-i18n="sync.apply"
+          >
+            Apply
+          </button>
         </div>
       </div>
     </div>
