@@ -33,12 +33,9 @@
   const appTabSync = document.getElementById("app-tab-sync");
   const syncNav = document.getElementById("sync-nav");
   const syncDiff = document.getElementById("sync-diff");
-  const syncRemoteName = document.getElementById("sync-remote-name");
+  const syncRemoteWrap = document.getElementById("sync-remote-wrap");
   const syncRemoteChoose = document.getElementById("sync-remote-choose");
-  const syncPicker = document.getElementById("sync-picker");
   const syncPickerPath = document.getElementById("sync-picker-path");
-  const syncPickerSelect = document.getElementById("sync-picker-select");
-  const syncPickerClose = document.getElementById("sync-picker-close");
   const syncPickerDirs = document.getElementById("sync-picker-dirs");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
@@ -986,8 +983,6 @@
   window.go.main.App.GetConfig().then(function (cfg) {
     configReady = true;
     currentCfg = cfg;
-    const syncRemoteValue = cfg.syncRemote || DEFAULT_SYNC_REMOTE;
-    syncRemoteName.textContent = syncRemoteValue;
     applyUIConfig(cfg);
     initAppMenu(cfg);
     startupScanPending = Boolean(cfg.libraryDir && allBooks.length === 0);
@@ -1120,12 +1115,26 @@
     const cfg = Object.assign({}, currentCfg, { syncRemote: value });
     window.go.main.App.SaveConfig(cfg).then(function () {
       currentCfg = cfg;
-      syncRemoteName.textContent = value;
       if (currentView === "sync") loadSyncDiff();
     });
   }
 
-  let syncPickerCurrent = "";
+  let syncPickerLoaded = false;
+
+  function syncDisplayPath(path) {
+    const idx = path.indexOf(":");
+    if (idx < 0) return "/";
+    const rest = path.slice(idx + 1);
+    return rest === "" ? path.slice(0, idx) : rest;
+  }
+
+  function syncFolderLabel(path) {
+    const idx = path.indexOf(":");
+    if (idx < 0) return path.replace(/:$/, "");
+    const rest = path.slice(idx + 1).replace(/\/$/, "");
+    if (rest === "") return path.slice(0, idx);
+    return rest.slice(rest.lastIndexOf("/") + 1);
+  }
 
   function renderSyncDirs(listing) {
     syncPickerDirs.replaceChildren();
@@ -1138,7 +1147,8 @@
     }
     listing.dirs.forEach(function (dir) {
       syncPickerDirs.appendChild(
-        syncFolderRow(dir.replace(/[\/:]$/, ""), function () {
+        syncFolderRow(syncFolderLabel(dir), function () {
+          if (listing.path !== "") saveSyncRemote(dir);
           loadSyncDirs(dir);
         }),
       );
@@ -1146,19 +1156,20 @@
   }
 
   function syncFolderRow(label, onclick) {
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "group-item";
-    row.textContent = label;
-    row.addEventListener("click", onclick);
+    const row = document.createElement("div");
+    row.className = "app-menu-row";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "app-lang-btn";
+    button.textContent = label;
+    button.addEventListener("click", onclick);
+    row.appendChild(button);
     return row;
   }
 
   function loadSyncDirs(path) {
-    syncPickerCurrent = path;
-    syncPicker.classList.remove("hidden");
-    syncPickerPath.textContent = path || t("sync.remotes");
-    syncPickerSelect.classList.toggle("hidden", path === "");
+    syncPickerLoaded = true;
+    syncPickerPath.textContent = syncDisplayPath(path);
     syncPickerDirs.textContent = t("sync.checking");
     fetch(Settings.routes.syncDirs + "?path=" + encodeURIComponent(path))
       .then(function (response) {
@@ -1174,20 +1185,14 @@
       });
   }
 
-  function closeSyncPicker() {
-    syncPicker.classList.add("hidden");
-    syncPickerDirs.replaceChildren();
+  function openSyncPicker() {
+    loadSyncDirs(currentCfg.syncRemote || DEFAULT_SYNC_REMOTE);
   }
 
-  syncRemoteChoose.addEventListener("click", function () {
-    loadSyncDirs("");
+  syncRemoteChoose.addEventListener("click", openSyncPicker);
+  syncRemoteWrap.addEventListener("mouseenter", function () {
+    if (!syncPickerLoaded) openSyncPicker();
   });
-  syncPickerSelect.addEventListener("click", function () {
-    if (syncPickerCurrent === "") return;
-    saveSyncRemote(syncPickerCurrent);
-    closeSyncPicker();
-  });
-  syncPickerClose.addEventListener("click", closeSyncPicker);
 
   search.addEventListener("input", () => {
     searchClear.classList.toggle("visible", search.value.length > 0);
@@ -1336,7 +1341,7 @@
       syncScanController = null;
       syncDiff.replaceChildren();
       syncDiff.textContent = "";
-      closeSyncPicker();
+      syncPickerLoaded = false;
     }
     if (view === "sync") {
       closeDrilldownModal();

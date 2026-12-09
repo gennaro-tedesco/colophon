@@ -234,40 +234,25 @@
         </header>
         <nav id="nav"></nav>
         <nav id="sync-nav" class="hidden">
-          <div class="app-menu-row">
-            <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
-            <button
-              type="button"
-              id="sync-remote-choose"
-              class="app-dir-btn"
-              data-i18n="menu.choose"
-            >
-              Choose
-            </button>
-            <span class="app-menu-chevron">›</span>
-            <span id="sync-remote-name" class="app-dir-path">dropbox:ebooks</span>
-          </div>
-          <div id="sync-picker" class="hidden">
+          <div class="app-menu-submenu-wrap" id="sync-remote-wrap">
             <div class="app-menu-row">
-              <span id="sync-picker-path" class="app-dir-path"></span>
+              <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
               <button
                 type="button"
-                id="sync-picker-select"
+                id="sync-remote-choose"
                 class="app-dir-btn"
-                data-i18n="sync.select"
+                data-i18n="menu.choose"
               >
-                Select
+                Choose
               </button>
-              <button
-                type="button"
-                id="sync-picker-close"
-                class="app-dir-btn"
-                data-i18n="sync.close"
-              >
-                Close
-              </button>
+              <span class="app-menu-chevron">›</span>
             </div>
-            <div id="sync-picker-dirs"></div>
+            <div class="app-submenu" id="sync-picker">
+              <div class="app-menu-row">
+                <span id="sync-picker-path" class="app-dir-path"></span>
+              </div>
+              <div id="sync-picker-dirs"></div>
+            </div>
           </div>
           <div class="app-menu-sep"></div>
           <button type="button" class="group-header" data-i18n="sync.add" disabled>Add</button>

@@ -247,13 +247,15 @@ body.sidebar-collapsed #sidebar {
   scrollbar-color: var(--surface1) transparent;
 }
 
-#sync-nav .app-menu-row {
-  padding: 0;
-  gap: var(--library-app-menu-row-gap);
+body.sync-view #sidebar,
+body.sync-view #sync-nav {
+  overflow: visible;
 }
 
 #sync-nav .app-menu-label,
 #sync-nav .app-dir-btn,
+#sync-nav .app-lang-btn,
+#sync-nav .app-menu-chevron,
 #sync-nav .app-dir-path {
   font-size: var(--fs-base);
 }
@@ -266,19 +268,8 @@ body.sidebar-collapsed #sidebar {
   white-space: nowrap;
 }
 
-#sync-picker {
-  margin-top: var(--library-group-section-margin-bottom);
-}
-
-#sync-picker-dirs .group-item {
-  width: 100%;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  background: transparent;
-  font-family: inherit;
-  line-height: inherit;
-  text-align: left;
+#sync-nav .app-submenu {
+  z-index: var(--library-app-menu-panel-z-index);
 }
 
 #sync-nav .group-header {
