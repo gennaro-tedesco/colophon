@@ -234,26 +234,27 @@
         </header>
         <nav id="nav"></nav>
         <nav id="sync-nav" class="hidden">
-          <div class="app-menu-row" id="sync-remote-row">
-            <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
-            <button
-              type="button"
-              id="sync-remote-choose"
-              class="app-dir-btn"
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              data-i18n="menu.choose"
-            >
-              Choose
-            </button>
-            <span class="app-menu-chevron" aria-hidden="true">›</span>
-            <div
-              id="sync-remote-menu"
-              class="app-font-family-menu"
-              role="listbox"
-              aria-label="Remote folder"
-              data-i18n="[aria-label]sync.remote"
-            ></div>
+          <div class="app-menu-submenu-wrap" id="sync-remote-wrap">
+            <div class="app-menu-row">
+              <span class="app-menu-label" data-i18n="sync.remote">Remote</span>
+              <button
+                type="button"
+                id="sync-remote-choose"
+                class="app-dir-btn"
+                aria-haspopup="true"
+                aria-expanded="false"
+                data-i18n="menu.choose"
+              >
+                Choose
+              </button>
+              <span class="app-menu-chevron" aria-hidden="true">›</span>
+            </div>
+            <div class="app-submenu" id="sync-remote-submenu">
+              <div class="app-menu-row">
+                <span id="sync-remote-current" class="app-dir-path"></span>
+              </div>
+              <div id="sync-remote-folders"></div>
+            </div>
           </div>
           <button type="button" class="group-header" data-i18n="sync.add" disabled>Add</button>
           <button type="button" class="group-header" data-i18n="sync.replace" disabled>Replace</button>

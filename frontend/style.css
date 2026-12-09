@@ -247,8 +247,12 @@ body.sidebar-collapsed #sidebar {
   scrollbar-color: var(--surface1) transparent;
 }
 
-#sync-remote-row {
-  position: relative;
+body.sync-view #sidebar,
+body.sync-view #sync-nav {
+  overflow: visible;
+}
+
+#sync-remote-wrap {
   border-bottom: var(--library-all-item-border-bottom);
   margin-bottom: var(--library-all-item-margin-bottom);
 }
@@ -256,17 +260,21 @@ body.sidebar-collapsed #sidebar {
 #sync-nav .app-menu-label,
 #sync-nav .app-dir-btn,
 #sync-nav .app-menu-chevron,
-#sync-nav .app-font-family-choice {
+#sync-nav .app-dir-path,
+#sync-nav .app-lang-btn {
   font-size: var(--fs-base);
 }
 
-#sync-remote-row.open .app-font-family-menu {
-  opacity: 1;
-  pointer-events: auto;
+#sync-nav .app-dir-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-#sync-remote-row.open .app-menu-chevron {
-  transform: rotate(90deg);
+#sync-nav .app-submenu {
+  z-index: var(--library-app-menu-panel-z-index);
 }
 
 #sync-nav .group-header {
