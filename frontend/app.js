@@ -36,6 +36,9 @@
   const syncRemoteWrap = document.getElementById("sync-remote-wrap");
   const syncRemoteChoose = document.getElementById("sync-remote-choose");
   const syncRemoteCurrent = document.getElementById("sync-remote-current");
+  const syncRemoteCurrentRow = document.getElementById(
+    "sync-remote-current-row",
+  );
   const syncRemoteFolders = document.getElementById("sync-remote-folders");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
@@ -1119,6 +1122,7 @@
     const cfg = Object.assign({}, currentCfg, { syncRemote: value });
     window.go.main.App.SaveConfig(cfg).then(function () {
       currentCfg = cfg;
+      updateSyncRemoteCurrent();
       if (currentView === "sync") loadSyncDiff();
     });
   }
@@ -1139,6 +1143,7 @@
 
   function closeSyncRemoteMenu() {
     syncRemoteFolders.replaceChildren();
+    syncRemoteCurrentRow.classList.remove("hidden");
     syncRemoteChoose.setAttribute("aria-expanded", "false");
   }
 
@@ -1161,7 +1166,6 @@
       choice.classList.toggle("is-active", dir === selected);
       choice.addEventListener("click", function () {
         saveSyncRemote(dir);
-        updateSyncRemoteCurrent();
         closeSyncRemoteMenu();
       });
       row.appendChild(choice);
@@ -1171,6 +1175,7 @@
 
   function openSyncRemoteMenu() {
     syncRemoteChoose.setAttribute("aria-expanded", "true");
+    syncRemoteCurrentRow.classList.add("hidden");
     fetch(
       Settings.routes.syncDirs +
         "?path=" +
