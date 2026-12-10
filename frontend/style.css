@@ -369,6 +369,7 @@ body.sync-view #sync-nav {
 
 #sync-nav .group-header:disabled {
   cursor: default;
+  opacity: 0.5;
 }
 
 #sync-nav .group-header:disabled:hover {

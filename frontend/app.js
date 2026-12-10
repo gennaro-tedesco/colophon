@@ -1,5 +1,6 @@
 (function () {
   let allBooks = [];
+  let libraryRevision = 0;
   let searchIndex = new WeakMap();
   let searchRenderTimer = null;
   const bookRowCache = new Map();
@@ -208,12 +209,14 @@
   }
 
   function loadLibrary() {
+    const revision = libraryRevision;
     fetch(Settings.routes.library)
       .then((r) => {
         if (!r.ok) throw new Error(r.status);
         return r.json();
       })
       .then((lib) => {
+        if (revision !== libraryRevision) return;
         allBooks = lib.books || [];
         if (allBooks.length === 0) {
           if (configReady && currentCfg.libraryDir) {
@@ -231,6 +234,7 @@
         applyLibraryData(allBooks);
       })
       .catch(() => {
+        if (revision !== libraryRevision) return;
         if (configReady && currentCfg.libraryDir) {
           if (startupScanPending) {
             beginScanUI({ hasVisibleContent: false, count: 0 });
@@ -421,6 +425,7 @@
 
   if (window.runtime && typeof window.runtime.EventsOn === "function") {
     window.runtime.EventsOn(Settings.events.bookAdded, function (book) {
+      libraryRevision++;
       const hadBooks = allBooks.length > 0;
       const idx = allBooks.findIndex(function (b) {
         return b.path === book.path;
@@ -446,6 +451,7 @@
     });
 
     window.runtime.EventsOn(Settings.events.scanDone, function (lib) {
+      libraryRevision++;
       clearTimeout(bookAddTimer);
       bookAddTimer = null;
       startupScanFinished = true;
@@ -1071,6 +1077,7 @@
     syncChanges = null;
     syncAdd.disabled = true;
     syncReplace.disabled = true;
+    syncPull.disabled = true;
     syncDiff.classList.add("sync-empty");
     const loading = document.createElement("div");
     loading.className = "scan-loading";
@@ -1084,8 +1091,9 @@
     syncFetch("replace", false, syncScanController.signal)
       .then(function (result) {
         syncChanges = result.changes;
-        syncAdd.disabled = false;
-        syncReplace.disabled = false;
+        syncAdd.disabled = result.changes.length === 0;
+        syncReplace.disabled = result.changes.length === 0;
+        syncPull.disabled = result.changes.length === 0;
         syncDiff.classList.remove("sync-empty");
         syncDiff.replaceChildren();
         const names = result.changes.slice().sort(function (a, b) {
@@ -1152,6 +1160,7 @@
     syncChanges = null;
     syncAdd.disabled = true;
     syncReplace.disabled = true;
+    syncPull.disabled = true;
     const cfg = Object.assign({}, currentCfg, { syncRemote: value });
     currentCfg = cfg;
     window.go.main.App.SaveConfig(cfg).then(function () {
