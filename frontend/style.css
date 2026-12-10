@@ -92,7 +92,6 @@
   );
 }
 
-#app-tab-reader.is-active ~ .app-tabs-fade-right,
 #app-tab-sync.is-active ~ .app-tabs-fade-right {
   display: block;
   right: 0;
