@@ -330,7 +330,7 @@ func (a *App) runSync(w http.ResponseWriter, r *http.Request, dryRun bool) {
 			return
 		}
 		operation = "copy"
-		options = append(options, "--files-from-raw", listPath, "--include", "*.epub", "--ignore-case")
+		options = append(options, "--files-from-raw", listPath)
 	}
 
 	if dryRun {
