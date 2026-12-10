@@ -83,13 +83,7 @@ func (a *App) startup(ctx context.Context) {
 	if a.root == "" {
 		a.root = a.cfg.LibraryDir
 	}
-	root := a.root
 	a.mu.Unlock()
-	if root != "" {
-		go a.streamScan(root)
-	} else {
-		runtime.EventsEmit(a.ctx, contract.Events["scanDone"], model.Library{Books: []model.Book{}})
-	}
 }
 
 func (a *App) domReady(_ context.Context) {
@@ -98,7 +92,13 @@ func (a *App) domReady(_ context.Context) {
 	ctx := a.ctx
 	pendingReaderPath := a.pendingReaderPath
 	a.pendingReaderPath = ""
+	root := a.root
 	a.mu.Unlock()
+	if root != "" {
+		go a.streamScan(root)
+	} else {
+		runtime.EventsEmit(ctx, contract.Events["scanDone"], model.Library{Books: []model.Book{}})
+	}
 	runtime.WindowShow(ctx)
 	if pendingReaderPath != "" {
 		if err := a.openReaderPath(pendingReaderPath); err != nil {

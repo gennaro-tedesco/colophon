@@ -47,6 +47,7 @@
   const syncPreviewList = document.getElementById("sync-preview-list");
   const syncConfirm = document.getElementById("sync-confirm");
   const syncCancel = document.getElementById("sync-cancel");
+  const syncFooter = document.getElementById("sync-footer");
   const syncClose = document.getElementById("sync-close");
   const statsBtn = document.getElementById("stats-btn");
   const sidebarResizer = document.getElementById("sidebar-resizer");
@@ -100,6 +101,7 @@
   let scanHideTimer = null;
   let scanVisibleAt = 0;
   let startupScanPending = false;
+  let startupScanFinished = false;
   let searchScope = "all";
   const SEARCH_RENDER_DELAY = 150;
   const SEARCH_SCOPE_VALUES = [
@@ -263,7 +265,7 @@
   function renderLibraryDirectoryState(title, detail, buttonLabel) {
     nav.innerHTML = "";
     list.innerHTML =
-      '<div class="empty">' +
+      '<div class="empty" style="flex-direction:column;text-align:center">' +
       (title ? "<div>" + title + "</div>" : "") +
       (detail
         ? '<div style="margin-top:var(--empty-detail-gap);color:var(--subtext0);font-size:var(--fs-sm)">' +
@@ -446,6 +448,7 @@
     window.runtime.EventsOn(Settings.events.scanDone, function (lib) {
       clearTimeout(bookAddTimer);
       bookAddTimer = null;
+      startupScanFinished = true;
       startupScanPending = false;
       endScanUI();
       applyLibraryData(lib && lib.books ? lib.books : []);
@@ -1001,7 +1004,9 @@
     renderSyncCurrent();
     applyUIConfig(cfg);
     initAppMenu(cfg);
-    startupScanPending = Boolean(cfg.libraryDir && allBooks.length === 0);
+    startupScanPending = Boolean(
+      !startupScanFinished && cfg.libraryDir && allBooks.length === 0,
+    );
     if (startupScanPending) {
       beginEmptyScanUI();
     }
@@ -1397,6 +1402,7 @@
     syncConfirm.disabled = true;
     syncConfirm.classList.remove("hidden");
     syncCancel.disabled = false;
+    syncFooter.classList.remove("hidden");
   }
 
   function syncFetch(mode, run, signal) {
@@ -1439,6 +1445,7 @@
       };
       renderSyncPreview(result);
       syncConfirm.disabled = result.changes.length === 0;
+      syncFooter.classList.toggle("hidden", result.changes.length === 0);
       return;
     }
     job.controller = new AbortController();
@@ -1447,6 +1454,7 @@
         if (syncJob !== job) return;
         renderSyncPreview(result);
         syncConfirm.disabled = result.changes.length === 0;
+        syncFooter.classList.toggle("hidden", result.changes.length === 0);
       })
       .catch(function (error) {
         if (error.name === "AbortError" || syncJob !== job) return;
