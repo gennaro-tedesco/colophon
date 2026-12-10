@@ -1469,11 +1469,16 @@
     syncConfirm.disabled = true;
     syncConfirm.classList.add("hidden");
     syncCancel.disabled = true;
-    syncPreviewList.textContent = t("sync.applying");
+    const applying = document.createElement("div");
+    applying.style.display = "flex";
+    applying.style.alignItems = "center";
+    applying.style.gap = "8px";
+    applying.textContent = t("sync.applying");
+    syncPreviewList.replaceChildren(applying);
     const spinner = document.createElement("div");
     spinner.className = "scan-loading-spinner";
     spinner.setAttribute("aria-hidden", "true");
-    syncPreviewList.appendChild(spinner);
+    applying.appendChild(spinner);
     syncFetch(job.mode, true)
       .then(function () {
         if (syncJob !== job) return;
@@ -1563,6 +1568,27 @@
     if (event.target === drilldownBackdrop) closeDrilldownModal();
   });
   document.addEventListener("keydown", (event) => {
+    if (
+      event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "c" &&
+      window.runtime &&
+      window.runtime.ClipboardSetText
+    ) {
+      const target = event.target;
+      const text =
+        (target instanceof HTMLTextAreaElement ||
+          (target instanceof HTMLInputElement && target.type !== "password")) &&
+        target.selectionStart !== null
+          ? target.value.slice(target.selectionStart, target.selectionEnd)
+          : window.getSelection().toString();
+      if (text) {
+        event.preventDefault();
+        window.runtime.ClipboardSetText(text);
+      }
+    }
     if (event.key === "Tab") {
       event.preventDefault();
       if (sidebarToggle) sidebarToggle.click();
