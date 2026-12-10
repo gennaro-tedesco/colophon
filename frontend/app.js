@@ -1368,6 +1368,10 @@
     syncConfirm.classList.add("hidden");
     syncCancel.disabled = true;
     syncPreviewList.textContent = t("sync.applying");
+    const spinner = document.createElement("div");
+    spinner.className = "scan-loading-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    syncPreviewList.appendChild(spinner);
     syncFetch(job.mode, true)
       .then(function () {
         if (syncJob !== job) return;
