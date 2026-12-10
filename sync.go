@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -18,7 +19,6 @@ type syncDiff struct {
 	LocalOnly  []string `json:"localOnly"`
 	RemoteOnly []string `json:"remoteOnly"`
 }
-
 
 type syncDirListing struct {
 	Path   string   `json:"path"`
@@ -120,22 +120,7 @@ func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
 		remotePath = defaultSyncRemote
 	}
 
-	local := make(map[string]bool)
-	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if path != root && strings.HasPrefix(entry.Name(), ".") {
-			if entry.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if entry.Type().IsRegular() && strings.EqualFold(filepath.Ext(entry.Name()), ".epub") {
-			local[entry.Name()] = true
-		}
-		return nil
-	})
+	local, err := localEPUBNames(root)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -147,33 +132,68 @@ func (a *App) serveSyncDiff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	output, err := exec.CommandContext(r.Context(), rclonePath, "lsf", remotePath, "--files-only", "--include", "*.epub", "--ignore-case").Output()
+	remote, err := remoteEPUBNames(r.Context(), rclonePath, remotePath)
 	if err != nil {
 		http.Error(w, "Cannot list Dropbox EPUBs. Check your rclone configuration and connection.", http.StatusBadGateway)
 		return
 	}
 
-	remote := make(map[string]bool)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(nameDiff(local, remote))
+}
+
+func localEPUBNames(root string) (map[string]string, error) {
+	names := make(map[string]string)
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path != root && strings.HasPrefix(entry.Name(), ".") {
+			if entry.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Type().IsRegular() && strings.EqualFold(filepath.Ext(entry.Name()), ".epub") {
+			names[strings.ToLower(entry.Name())] = entry.Name()
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return names, nil
+}
+
+func remoteEPUBNames(ctx context.Context, rclonePath, remotePath string) (map[string]string, error) {
+	output, err := exec.CommandContext(ctx, rclonePath, "lsf", remotePath, "--files-only", "--include", "*.epub", "--ignore-case").Output()
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[string]string)
 	for _, name := range strings.Split(strings.TrimSuffix(string(output), "\n"), "\n") {
 		if name != "" {
-			remote[name] = true
+			names[strings.ToLower(name)] = name
 		}
 	}
+	return names, nil
+}
+
+func nameDiff(local, remote map[string]string) syncDiff {
 	diff := syncDiff{LocalOnly: []string{}, RemoteOnly: []string{}}
-	for name := range local {
-		if !remote[name] {
+	for key, name := range local {
+		if _, ok := remote[key]; !ok {
 			diff.LocalOnly = append(diff.LocalOnly, name)
 		}
 	}
-	for name := range remote {
-		if !local[name] {
+	for key, name := range remote {
+		if _, ok := local[key]; !ok {
 			diff.RemoteOnly = append(diff.RemoteOnly, name)
 		}
 	}
 	sort.Strings(diff.LocalOnly)
 	sort.Strings(diff.RemoteOnly)
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(diff)
+	return diff
 }
 
 func syncRemoteRoot(remote string) string {
@@ -261,6 +281,7 @@ func (a *App) runSync(w http.ResponseWriter, r *http.Request, dryRun bool) {
 	}
 
 	var operation, source, target string
+	var changes []syncChange
 	source = remote
 	target = root
 
@@ -283,8 +304,33 @@ func (a *App) runSync(w http.ResponseWriter, r *http.Request, dryRun bool) {
 		target = remote
 		options = append(options, "--include", "*.epub", "--ignore-case", "--delete-excluded")
 	case "pull":
+		localNames, err := localEPUBNames(root)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		remoteNames, err := remoteEPUBNames(r.Context(), rclonePath, remote)
+		if err != nil {
+			http.Error(w, "Cannot list remote EPUBs. Check your rclone configuration and connection.", http.StatusBadGateway)
+			return
+		}
+		missing := nameDiff(localNames, remoteNames).RemoteOnly
+		changes = make([]syncChange, 0, len(missing))
+		for _, name := range missing {
+			changes = append(changes, syncChange{Action: "added", Name: name})
+		}
+		if dryRun || len(changes) == 0 {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(syncResult{Mode: mode, Changes: changes})
+			return
+		}
+		listPath := filepath.Join(workDir, "missing.txt")
+		if err := os.WriteFile(listPath, []byte(strings.Join(missing, "\n")+"\n"), defaultFileMode); err != nil {
+			http.Error(w, "Could not write the list of files to pull.", http.StatusInternalServerError)
+			return
+		}
 		operation = "copy"
-		options = append(options, "--include", "*.epub", "--ignore-case")
+		options = append(options, "--files-from-raw", listPath, "--include", "*.epub", "--ignore-case")
 	}
 
 	if dryRun {
@@ -303,10 +349,12 @@ func (a *App) runSync(w http.ResponseWriter, r *http.Request, dryRun bool) {
 		return
 	}
 
-	changes, err := readSyncChanges(changesPath, mode)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+	if changes == nil {
+		changes, err = readSyncChanges(changesPath, mode)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(syncResult{Mode: mode, Changes: changes})

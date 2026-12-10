@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -50,6 +51,113 @@ func TestSyncDiffListsLocalAndRemoteOnlyEPUBs(t *testing.T) {
 		len(diff.RemoteOnly) != 1 || diff.RemoteOnly[0] != "remote.epub" {
 		t.Fatalf("unexpected diff: %+v", diff)
 	}
+}
+
+func TestSyncPullPreviewComparesEPUBFileNames(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "author"), defaultDirectoryMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, ".caltrash"), defaultDirectoryMode); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"author/shared.epub", ".caltrash/trashed.epub"} {
+		if err := os.WriteFile(filepath.Join(root, name), nil, defaultFileMode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFakeRclone(t, `#!/bin/sh
+if [ "$1" = "listremotes" ]; then
+  printf 'dropbox:\n'
+  exit 0
+fi
+if [ "$1" = "lsf" ]; then
+  case "$2" in
+    dropbox:) exit 0 ;;
+    dropbox:test) printf 'shared.epub\nremote.epub\n' ;;
+    *) exit 1 ;;
+  esac
+  exit 0
+fi
+exit 1
+`)
+
+	app := NewApp(root)
+	app.cfg.LibraryDir = root
+	app.cfg.SyncRemote = "dropbox:test"
+	recorder := httptest.NewRecorder()
+	app.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, contract.Routes["syncPreview"]+"?mode=pull", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", recorder.Code, recorder.Body.String())
+	}
+	var result syncResult
+	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Changes) != 1 || result.Changes[0] != (syncChange{Action: "added", Name: "remote.epub"}) {
+		t.Fatalf("unexpected changes: %+v", result.Changes)
+	}
+}
+
+func TestSyncPullDownloadsOnlyMissingEPUBFileNames(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "author"), defaultDirectoryMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "author/shared.epub"), nil, defaultFileMode); err != nil {
+		t.Fatal(err)
+	}
+	list := filepath.Join(t.TempDir(), "files-from.txt")
+	writeFakeRclone(t, fmt.Sprintf(`#!/bin/sh
+if [ "$1" = "listremotes" ]; then
+  printf 'dropbox:\n'
+  exit 0
+fi
+if [ "$1" = "lsf" ]; then
+  case "$2" in
+    dropbox:) exit 0 ;;
+    dropbox:test) printf 'shared.epub\nremote.epub\n' ;;
+    *) exit 1 ;;
+  esac
+  exit 0
+fi
+if [ "$1" = "copy" ]; then
+  previous=""
+  for arg in "$@"; do
+    if [ "$previous" = "--files-from-raw" ]; then
+      cp "$arg" %q
+    fi
+    previous="$arg"
+  done
+  exit 0
+fi
+exit 1
+`, list))
+
+	app := NewApp(root)
+	app.cfg.LibraryDir = root
+	app.cfg.SyncRemote = "dropbox:test"
+	recorder := httptest.NewRecorder()
+	app.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, contract.Routes["syncRun"]+"?mode=pull", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", recorder.Code, recorder.Body.String())
+	}
+	data, err := os.ReadFile(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "remote.epub\n" {
+		t.Fatalf("unexpected files-from list: %q", string(data))
+	}
+}
+
+func writeFakeRclone(t *testing.T, script string) {
+	t.Helper()
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "rclone"), []byte(script), defaultDirectoryMode); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 func TestSyncDirsListsRemotesAndSubfolders(t *testing.T) {
