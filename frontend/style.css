@@ -311,29 +311,32 @@ body.sync-view #sync-nav {
   z-index: var(--library-app-menu-panel-z-index);
 }
 
-#sync-remote-pick-anchor,
 #sync-remote-anchor {
   position: relative;
 }
 
-#sync-remote-wrap > .app-menu-row {
-  gap: 4px;
-}
-
 #sync-remote-wrap > .app-menu-row > * {
-  flex: 1 1 0;
   min-width: 0;
 }
 
+#sync-remote-wrap > .app-menu-row .app-menu-label,
 #sync-remote-wrap > .app-menu-row .app-dir-btn {
-  width: 100%;
   font-size: clamp(11px, calc((100cqw - 90px) / 10.8), var(--fs-base));
+}
+
+#sync-remote-wrap > .app-menu-row .app-menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#sync-remote-wrap > .app-menu-row .app-dir-btn {
+  max-width: 100%;
   padding: 2px 4px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-#sync-remote-list,
 #sync-remote-submenu {
   left: 0;
   top: calc(100% + 4px);
@@ -342,7 +345,19 @@ body.sync-view #sync-nav {
   white-space: nowrap;
 }
 
-#sync-remote-pick-anchor::after,
+#sync-remote-submenu .app-submenu {
+  left: calc(100% + var(--menu-overlap));
+}
+
+#sync-remote-submenu .app-menu-submenu-wrap::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  width: var(--menu-overlap);
+  height: 100%;
+}
+
 #sync-remote-anchor::after {
   content: "";
   position: absolute;
@@ -1746,8 +1761,7 @@ input[type="range"].prefs-input {
 }
 
 .app-menu-submenu-wrap:not(#sync-remote-wrap):hover .app-submenu,
-#sync-remote-choose[aria-expanded="true"] + #sync-remote-submenu,
-#sync-remote-pick[aria-expanded="true"] + #sync-remote-list {
+#sync-remote-choose[aria-expanded="true"] + #sync-remote-submenu {
   opacity: 1;
   pointer-events: auto;
 }
