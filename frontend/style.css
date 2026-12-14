@@ -1140,6 +1140,14 @@ body.reader-zen #reader-overlay {
   border: none;
 }
 
+.drilldown-title-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--library-book-row-chips-gap);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 #drilldown-close {
   background: none;
   border: none;
