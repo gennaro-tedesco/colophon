@@ -1135,6 +1135,11 @@ body.reader-zen #reader-overlay {
   width: 100%;
 }
 
+#drilldown-title .book-row-chip {
+  appearance: none;
+  border: none;
+}
+
 #drilldown-close {
   background: none;
   border: none;
