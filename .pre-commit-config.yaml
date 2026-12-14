@@ -12,3 +12,4 @@ repos:
     hooks:
       - id: prettier
         types: [javascript]
+        exclude: ^frontend/wailsjs/
